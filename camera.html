@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>麻雀カメラ点数スキャナー 📷 | 麻雀アシスト ポータル</title>
+  <meta name="description" content="手牌をカメラ撮影またはタップ入力するだけで、内蔵計算エンジンが役・符・点数・申告コールを即座に自動算出！">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="麻雀カメラ点数スキャナー 📷">
+  <meta property="og:description" content="手牌をカメラ撮影またはタップ入力するだけで、役・符・点数・申告コールを即座に自動算出！">
+  <meta property="og:image" content="https://mahjong-lab.github.io/mahjong-study/icons/icon-512.png">
+
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="麻雀カメラ">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: "Noto Sans JP", sans-serif;
+    }
+    .font-serif {
+      font-family: "Kaisei Decol", serif;
+    }
+    .mj-tile {
+      display: inline-flex;
+      position: relative;
+      width: 30px;
+      height: 42px;
+      border-radius: 3.5px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.25), 0 2px 0 #cbd5e1, 0 2.5px 2.5px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+      user-select: none;
+      vertical-align: middle;
+      transition: transform 0.1s;
+    }
+    @media (max-width: 370px) {
+      .mj-tile {
+        width: 28px;
+        height: 40px;
+        border-radius: 3px;
+      }
+    }
+    @media (min-width: 640px) {
+      .mj-tile {
+        width: 38px;
+        height: 53px;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.25), 0 2.5px 0 #cbd5e1, 0 3px 3px rgba(0,0,0,0.25);
+      }
+    }
+    .mj-tile:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 1px 0 #cbd5e1, 0 2px 2px rgba(0,0,0,0.25);
+    }
+    .mj-tile-xs {
+      width: 24px !important;
+      height: 34px !important;
+      border-radius: 3px !important;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 2px 0 #cbd5e1 !important;
+    }
+    @keyframes pulseFast {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.03); }
+    }
+    .animate-pulse-fast {
+      animation: pulseFast 1.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-teal-500">
+
+  <!-- ヘッダー & 3大タブナビ -->
+  <header class="bg-slate-950/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-xl flex-shrink-0">🀄</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">麻雀アシスト ポータル</h1>
+            <span class="text-[10px] bg-teal-950 text-teal-300 border border-teal-700 px-1.5 py-0.5 rounded-full font-bold whitespace-nowrap">PWA版</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="apiKeyStatusBtn" onclick="CameraApp.openApiModal()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap flex-shrink-0">
+        <span>🔑</span>
+        <span id="apiKeyStatusText">APIキー設定</span>
+      </button>
+    </div>
+
+    <!-- 3タブ統合ナビゲーション -->
+    <div class="max-w-2xl mx-auto px-3 pb-2 flex items-center gap-1.5">
+      <a href="./camera.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-teal-500 text-slate-950 shadow transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>📷</span>
+        <span>カメラ判定</span>
+      </a>
+      <a href="./beginner.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>🧩</span>
+        <span>超入門パズル</span>
+      </a>
+      <a href="./index.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>🀄</span>
+        <span>実戦練習</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- メインエリア -->
+  <main class="flex-1 max-w-2xl w-full mx-auto p-3 sm:p-4 space-y-4 pb-16">
+
+    <!-- 1. カメラ撮影カード -->
+    <div id="cameraCard" class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <input type="file" id="mainCameraInput" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="galleryInput" accept="image/*" class="hidden">
+      <input type="file" id="doraCameraInput" accept="image/*" capture="environment" class="hidden">
+
+      <!-- 初期アップロード画面 -->
+      <div id="uploadPrompt" class="text-center space-y-3.5 py-2">
+        <div class="w-16 h-16 mx-auto bg-teal-950/90 border-2 border-teal-500/60 rounded-2xl flex items-center justify-center text-3xl shadow-inner">
+          📷
+        </div>
+        <div class="space-y-1">
+          <h2 class="text-base sm:text-lg font-bold text-white">手牌とドラを撮影してください</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            手牌・アガリ牌・鳴き牌・中央のドラ表示牌が<br>
+            1枚に収まるように斜め上から撮るだけでAIが牌を読み取ります✨
+          </p>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <button type="button" onclick="document.getElementById('mainCameraInput').click()" class="w-full bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 active:scale-[0.98] text-slate-950 font-black py-3.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
+            <span>📸</span>
+            <span>卓上を撮影する（俯瞰1枚）</span>
+          </button>
+
+          <button type="button" onclick="document.getElementById('galleryInput').click()" class="w-full bg-slate-700/80 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold py-2.5 px-4 rounded-xl border border-slate-600 transition flex items-center justify-center gap-2 text-xs cursor-pointer">
+            <span>🖼️</span>
+            <span>アルバム / 写真から選ぶ</span>
+          </button>
+        </div>
+
+        <div class="pt-1 flex flex-col items-center gap-2">
+          <button type="button" onclick="CameraApp.loadSampleDemo()" class="text-xs text-amber-300 hover:text-amber-200 underline underline-offset-4 font-bold cursor-pointer">
+            ✨ APIキー不要で試せる！体験サンプル＆手動点数計算機を開く
+          </button>
+        </div>
+      </div>
+
+      <!-- プレビュー＆ドラ追加撮影エリア -->
+      <div id="previewArea" class="hidden space-y-3">
+        <div class="relative rounded-xl overflow-hidden border border-slate-600 bg-black">
+          <img id="mainPreviewImg" src="" alt="撮影した手牌" class="w-full max-h-64 object-contain mx-auto">
+          <button type="button" onclick="CameraApp.resetMainPhoto()" class="absolute top-2 right-2 bg-black/70 hover:bg-black text-white text-xs font-bold px-2.5 py-1 rounded-full border border-white/20 cursor-pointer">
+            撮り直す ✕
+          </button>
+        </div>
+
+        <!-- 任意のドラ拡大写真スロット -->
+        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div id="doraEmptyPrompt" class="flex items-center justify-between w-full gap-2">
+            <div class="text-xs text-slate-300">
+              <span class="font-bold text-amber-300">ドラ表示牌が遠い・白飛びした時だけ：</span>
+            </div>
+            <button type="button" onclick="document.getElementById('doraCameraInput').click()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer">
+              ＋ ドラを追加撮影
+            </button>
+          </div>
+          <div id="doraFilledPrompt" class="hidden flex items-center justify-between w-full gap-2">
+            <div class="flex items-center gap-2">
+              <img id="doraPreviewImg" src="" alt="ドラ拡大写真" class="w-12 h-12 rounded-lg object-cover border border-amber-400">
+              <span class="text-xs font-bold text-amber-300">ドラ追加写真セット済み ✨</span>
+            </div>
+            <button type="button" onclick="CameraApp.removeDoraPhoto()" class="text-xs text-rose-300 hover:text-rose-200 font-bold px-2 py-1 cursor-pointer">
+              削除
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onclick="CameraApp.executeScan()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.98] text-slate-950 font-black py-3.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
+          <span>⚡</span>
+          <span>AIで牌をスキャンして点数計算！</span>
+        </button>
+      </div>
+
+      <!-- ローディング演出 -->
+      <div id="loadingArea" class="hidden py-8 text-center space-y-3">
+        <div class="inline-block animate-pulse-fast text-4xl">🀄</div>
+        <h3 class="text-sm font-bold text-teal-400">Gemini AIが手牌とドラをスキャン中…</h3>
+        <p class="text-xs text-slate-400">14枚の牌姿を読み取り、内蔵エンジンで厳密に計算しています</p>
+      </div>
+    </div>
+
+    <!-- 2. スキャン結果＆リアルタイム点数計算カード -->
+    <div id="resultCard" class="hidden bg-slate-800 border-2 border-teal-500/50 rounded-2xl p-3 sm:p-5 shadow-2xl space-y-3.5">
+
+      <!-- 牌姿表示（手牌13枚：上段7枚＋下段6枚 ＆ 独立アガリ牌1枚 ＝ 計14枚レイアウト） -->
+      <div class="bg-emerald-950/90 border-2 border-emerald-500/60 rounded-xl p-2.5 sm:p-3.5 shadow-inner">
+        <div class="flex items-center justify-between text-xs text-emerald-300 mb-2 font-bold px-0.5">
+          <span class="flex items-center gap-1">
+            <span>🀄</span>
+            <span>認識した手牌（全14枚・タップで修正）:</span>
+          </span>
+          <span id="agariTypeLabel" class="bg-emerald-800 text-emerald-100 text-[10px] px-2 py-0.5 rounded-full border border-emerald-600">門前</span>
+        </div>
+
+        <!-- 手牌7+6 ＆ 独立アガリ牌レイアウト -->
+        <div class="flex items-center justify-center gap-1.5 sm:gap-3.5 py-1">
+          <div class="space-y-1.5 flex flex-col items-start flex-shrink-0">
+            <div id="handRowTop" class="flex items-center justify-start gap-[3px] sm:gap-1 flex-nowrap"></div>
+            <div id="handRowBottom" class="flex items-center justify-start gap-[3px] sm:gap-1 flex-nowrap"></div>
+          </div>
+
+          <div class="w-px h-22 sm:h-24 bg-emerald-600/40 flex-shrink-0"></div>
+
+          <div class="flex flex-col items-center justify-center space-y-1 flex-shrink-0 bg-emerald-900/60 p-1.5 sm:p-2 rounded-xl border border-emerald-500/50 shadow-md">
+            <span id="winTileTypeLabel" class="text-[9px] sm:text-[10px] font-bold text-rose-300 bg-rose-950/90 px-1.5 sm:px-2 py-0.5 rounded-full border border-rose-500/60 whitespace-nowrap shadow-xs">
+              ロン牌 🎯
+            </span>
+            <div id="independentWinTileBox" class="flex items-center justify-center"></div>
+          </div>
+        </div>
+
+        <!-- 鳴き牌（副露）ブロック -->
+        <div id="meldsContainer" class="hidden flex items-center justify-center gap-2 pt-2 mt-2 border-t border-emerald-800/60 flex-wrap"></div>
+
+        <!-- ドラ表示牌バー（タップで変更・追加可能） -->
+        <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-emerald-800/60 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-emerald-300 font-bold text-[11px]">ドラ表示牌:</span>
+            <button type="button" onclick="CameraApp.openPicker('dora', -1)" class="inline-flex items-center gap-1.5 bg-emerald-900/90 hover:bg-emerald-800 px-2 py-1 rounded-lg border border-emerald-600/70 transition cursor-pointer active:scale-95" title="タップしてドラ表示牌を設定・修正">
+              <span id="doraIndicatorSlot" class="inline-flex items-center"></span>
+              <span id="doraTargetLabel" class="text-[11px] font-bold text-amber-300"></span>
+            </button>
+          </div>
+          <span class="text-[10px] text-emerald-300/80">牌タップで即再計算 ⚡</span>
+        </div>
+      </div>
+
+      <!-- 親/子 & ロン/ツモ切り替えタブ -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-700">
+        <div class="flex rounded-lg bg-slate-800 p-0.5">
+          <button id="tabChild" onclick="CameraApp.setPlayerType('child')" class="flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer">子</button>
+          <button id="tabParent" onclick="CameraApp.setPlayerType('parent')" class="flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer">親</button>
+        </div>
+        <div class="flex rounded-lg bg-slate-800 p-0.5">
+          <button id="tabRon" onclick="CameraApp.setWinType('ron')" class="flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer">ロン</button>
+          <button id="tabTsumo" onclick="CameraApp.setWinType('tsumo')" class="flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer">ツモ</button>
+        </div>
+      </div>
+
+      <!-- 卓上実戦オプション（リーチ・切上満貫・本場・供託・風） -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between text-slate-300 font-bold border-b border-slate-800 pb-1.5">
+          <span class="flex items-center gap-1.5">
+            <span>⚙️</span>
+            <span>卓上状況（リーチ・風・本場・供託）</span>
+          </span>
+          <span class="text-[10px] text-teal-400 font-normal">全項目リアルタイム再計算</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700 flex items-center justify-between">
+            <span class="text-slate-300 font-medium">立直 (リーチ)</span>
+            <div class="flex rounded bg-slate-900 p-0.5">
+              <button id="btnRiichiOn" onclick="CameraApp.setRiichi(true)" class="px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer">あり</button>
+              <button id="btnRiichiOff" onclick="CameraApp.setRiichi(false)" class="px-2 py-0.5 rounded font-bold text-slate-400 transition cursor-pointer">なし</button>
+            </div>
+          </div>
+          <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700 flex items-center justify-between">
+            <span class="text-slate-300 font-medium">切上満貫</span>
+            <button id="btnKiriageToggle" onclick="CameraApp.toggleKiriageMangan()" class="px-2.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer">あり</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700 flex items-center justify-between">
+            <span class="text-slate-300 font-medium">本場 (+300)</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="CameraApp.changeHonba(-1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center cursor-pointer active:scale-95">-</button>
+              <span id="honbaDisplay" class="font-mono font-bold text-amber-300 text-sm min-w-[20px] text-center">0</span>
+              <button onclick="CameraApp.changeHonba(1)" class="w-6 h-6 rounded bg-teal-600 hover:bg-teal-500 text-white font-bold flex items-center justify-center cursor-pointer active:scale-95">+</button>
+            </div>
+          </div>
+          <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700 flex items-center justify-between">
+            <span class="text-slate-300 font-medium">供託棒 (+1000)</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="CameraApp.changeKyotaku(-1)" class="w-6 h-6 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center cursor-pointer active:scale-95">-</button>
+              <span id="kyotakuDisplay" class="font-mono font-bold text-amber-300 text-sm min-w-[20px] text-center">0</span>
+              <button onclick="CameraApp.changeKyotaku(1)" class="w-6 h-6 rounded bg-teal-600 hover:bg-teal-500 text-white font-bold flex items-center justify-center cursor-pointer active:scale-95">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
+          <div class="flex items-center gap-1">
+            <span class="text-slate-400">場風:</span>
+            <button id="btnBakazeTon" onclick="CameraApp.setBakaze('1z')" class="px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer">東場</button>
+            <button id="btnBakazeNan" onclick="CameraApp.setBakaze('2z')" class="px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">南場</button>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-400">自風:</span>
+            <button id="btnJikazeTon" onclick="CameraApp.setJikaze('1z')" class="px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">東</button>
+            <button id="btnJikazeNan" onclick="CameraApp.setJikaze('2z')" class="px-1.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer">南</button>
+            <button id="btnJikazeSha" onclick="CameraApp.setJikaze('3z')" class="px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">西</button>
+            <button id="btnJikazePei" onclick="CameraApp.setJikaze('4z')" class="px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">北</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- アガリ形未完成 / 役なし警告バナー -->
+      <div id="handWarningBanner" class="hidden bg-amber-950/80 border border-amber-500/70 text-amber-200 rounded-xl p-3 text-xs font-bold leading-relaxed text-center"></div>
+
+      <!-- 点数表示メイン -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-950 rounded-xl p-4 border border-slate-700 text-center space-y-1.5">
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+          <div class="inline-flex items-center gap-1 bg-teal-950 border border-teal-800 px-1.5 py-0.5 rounded-full">
+            <button onclick="CameraApp.changeExtraHan(-1)" title="追加飜（裏ドラ等）を減らす" class="w-5 h-5 rounded-full bg-teal-900 hover:bg-teal-700 text-teal-200 font-bold text-xs flex items-center justify-center cursor-pointer active:scale-95">-</button>
+            <span id="hanFuBadge" class="text-xs font-bold text-teal-300 px-1.5">4飜 30符</span>
+            <button onclick="CameraApp.changeExtraHan(1)" title="裏ドラ・一発などの追加飜を足す" class="w-5 h-5 rounded-full bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center cursor-pointer active:scale-95">+</button>
+          </div>
+          <span id="scoreTitleBadge" class="text-xs font-bold text-amber-300 bg-amber-950 border border-amber-800 px-2.5 py-0.5 rounded-full">満貫</span>
+        </div>
+        <div id="fuBreakdownDisplay" class="text-[10px] text-slate-400"></div>
+        <div id="scoreValue" class="text-3xl sm:text-4xl font-black text-amber-400 font-serif tracking-tight py-1">
+          8,000 点
+        </div>
+        <div id="paymentDetail" class="text-xs text-slate-400 font-medium">放銃者から 8,000点</div>
+      </div>
+
+      <!-- 卓上申告コール -->
+      <div class="bg-teal-950/60 border border-teal-500/40 rounded-xl p-3.5 text-center">
+        <div class="text-[10px] font-bold text-teal-300 uppercase tracking-wider mb-0.5">卓上での申告コール</div>
+        <div id="speechCall" class="text-base sm:text-lg font-black text-teal-200 font-serif">
+          「ロン！ 8000点です！」
+        </div>
+      </div>
+
+      <!-- 役の内訳 -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+          <span>📜</span>
+          <span>ついた役の内訳</span>
+        </div>
+        <div id="yakuListDisplay" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <!-- アドバイス -->
+      <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700 text-xs text-slate-300 flex items-start gap-2">
+        <span class="text-base">💡</span>
+        <div id="adviceDisplay" class="flex-1"></div>
+      </div>
+
+      <!-- もう一度撮影ボタン -->
+      <button type="button" onclick="CameraApp.resetAll()" class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+        📸 別の手牌を撮影する
+      </button>
+    </div>
+
+  </main>
+
+  <!-- 牌修正ピッカーモーダル -->
+  <div id="pickerModal" onclick="if(event.target===this)CameraApp.closePicker()" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h4 id="pickerModalTitle" class="font-bold text-sm text-white">正しい牌を選択してください</h4>
+        <button type="button" onclick="CameraApp.closePicker()" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="pickerGrid" class="grid grid-cols-9 gap-1 max-h-64 overflow-y-auto p-1 bg-slate-900 rounded-xl"></div>
+      <button type="button" id="btnClearDora" onclick="CameraApp.clearDoraIndicator()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
+        ドラ表示牌をなしにする
+      </button>
+    </div>
+  </div>
+
+  <!-- Gemini APIキー設定 & 接続テストモーダル（端末内localStorage専用） -->
+  <div id="apiKeyModal" onclick="if(event.target===this)CameraApp.closeApiModal()" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl text-xs text-slate-300">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-700">
+        <h4 class="font-bold text-sm text-white flex items-center gap-1.5">
+          <span>🔑</span>
+          <span>Gemini APIキー設定（この端末のみ保存）</span>
+        </h4>
+        <button type="button" onclick="CameraApp.closeApiModal()" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2 leading-relaxed">
+        <p class="text-emerald-300 font-bold">🛡️ 安全な仕組み（GitHubには一切保存されません）</p>
+        <p>入力したAPIキーは<strong>あなたのスマホ・PCのブラウザ内（localStorage）だけ</strong>に保存され、写真スキャン時のGoogle AI通信にのみ使用されます。</p>
+        <p class="text-slate-400">
+          無料キーの発行先：
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-teal-400 underline hover:text-teal-300 font-bold">Google AI Studio（無料・クレカ不要）</a>
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <label for="apiKeyInput" class="block font-bold text-slate-200">Gemini APIキー（AIza...）</label>
+        <div class="flex gap-1.5">
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIzaSy..." class="flex-1 bg-slate-900 border border-slate-600 focus:border-teal-400 rounded-lg px-3 py-2 text-white font-mono text-xs outline-none">
+          <button type="button" onclick="CameraApp.toggleApiKeyVisibility()" id="btnToggleKeyVis" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-2 rounded-lg font-bold cursor-pointer">表示</button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="CameraApp.saveApiKey()" class="flex-1 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black py-2 rounded-lg transition cursor-pointer">
+            💾 この端末に保存
+          </button>
+          <button type="button" onclick="CameraApp.deleteApiKey()" class="bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-bold px-3 py-2 rounded-lg transition cursor-pointer">
+            削除
+          </button>
+        </div>
+      </div>
+
+      <!-- リアルタイムAI接続テスト -->
+      <div class="pt-2 border-t border-slate-700 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-200">🔍 AI通信診断</span>
+          <button type="button" id="btnRunTest" onclick="CameraApp.runAiConnectionTest()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer active:scale-95">
+            ⚡ 接続テストを実行
+          </button>
+        </div>
+        <div id="aiTestResultBox" class="hidden p-2.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-[11px] leading-relaxed"></div>
+      </div>
+
+      <button type="button" onclick="CameraApp.closeApiModal()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl text-xs transition cursor-pointer">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <!-- 共通モジュール -->
+  <script src="./js/shared/tile-renderer.js?v=20261120_v16"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261120_v16"></script>
+  <script src="./js/camera-app.js?v=20261120_v16"></script>
+
+  <!-- PWA Service Worker 登録 -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

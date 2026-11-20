@@ -61,7 +61,7 @@
   </script>
 
   <!-- 共通麻雀スタイル -->
-  <link rel="stylesheet" href="./css/mahjong.css?v=20261119_v15">
+  <link rel="stylesheet" href="./css/mahjong.css?v=20261120_v16">
 </head>
 <body class="page-main bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-amber-200">
 
@@ -86,6 +86,23 @@
         </button>
       </div>
     </div>
+
+    <!-- 3タブ統合ナビゲーション（iframe埋め込み時は自動非表示） -->
+    <nav id="portalNavBar" class="max-w-4xl mx-auto px-3 sm:px-4 pb-2 flex items-center gap-1.5">
+      <a href="./camera.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-black/25 text-emerald-100 hover:bg-black/40 transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>📷</span>
+        <span>カメラ判定</span>
+      </a>
+      <a href="./beginner.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-black/25 text-emerald-100 hover:bg-black/40 transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>🧩</span>
+        <span>超入門パズル</span>
+      </a>
+      <a href="./index.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-white text-emerald-900 shadow transition flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>🀄</span>
+        <span>実戦練習</span>
+      </a>
+    </nav>
+    <script>if (window.self !== window.top) { var nb = document.getElementById('portalNavBar'); if (nb) nb.style.display = 'none'; }</script>
   </header>
 
   <!-- メインコンテンツ領域 -->
@@ -838,12 +855,12 @@
   </footer>
 
   <!-- モジュール読み込み -->
-  <script src="./js/shared/tile-renderer.js?v=20261119_v15"></script>
-  <script src="./js/shared/sound-engine.js?v=20261119_v15"></script>
-  <script src="./js/shared/term-dict.js?v=20261119_v15"></script>
-  <script src="./js/shared/share-helper.js?v=20261119_v15"></script>
-  <script src="./js/data/main-questions.js?v=20261119_v15"></script>
-  <script src="./js/main-app.js?v=20261119_v15"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261120_v16"></script>
+  <script src="./js/shared/sound-engine.js?v=20261120_v16"></script>
+  <script src="./js/shared/term-dict.js?v=20261120_v16"></script>
+  <script src="./js/shared/share-helper.js?v=20261120_v16"></script>
+  <script src="./js/data/main-questions.js?v=20261120_v16"></script>
+  <script src="./js/main-app.js?v=20261120_v16"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>

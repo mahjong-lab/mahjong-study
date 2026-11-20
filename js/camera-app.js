@@ -1,0 +1,871 @@
+/**
+ * 麻雀カメラ点数スキャナー PWA版コントローラー (js/camera-app.js)
+ * - 依存: js/shared/tile-renderer.js, js/shared/mahjong-scorer.js
+ * - APIキーは端末内 localStorage（MAHJONG_GEMINI_API_KEY）のみに保存し、GitHubへは一切含めない
+ */
+const CameraApp = (function() {
+  const STORAGE_KEY = 'MAHJONG_GEMINI_API_KEY';
+  const MODEL_CANDIDATES = [
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
+    'gemini-2.0-flash'
+  ];
+
+  const ALL_TILES = [
+    '1m','2m','3m','4m','5m','0m','6m','7m','8m','9m',
+    '1p','2p','3p','4p','5p','0p','6p','7p','8p','9p',
+    '1s','2s','3s','4s','5s','0s','6s','7s','8s','9s',
+    '1z','2z','3z','4z','5z','6z','7z'
+  ];
+
+  const TILE_JA_SHORT = {
+    '1m':'一萬','2m':'二萬','3m':'三萬','4m':'四萬','5m':'五萬','6m':'六萬','7m':'七萬','8m':'八萬','9m':'九萬','0m':'赤五萬',
+    '1p':'1筒','2p':'2筒','3p':'3筒','4p':'4筒','5p':'5筒','6p':'6筒','7p':'7筒','8p':'8筒','9p':'9筒','0p':'赤5筒',
+    '1s':'1索','2s':'2索','3s':'3索','4s':'4索','5s':'5索','6s':'6索','7s':'7索','8s':'8索','9s':'9索','0s':'赤5索',
+    '1z':'東','2z':'南','3z':'西','4z':'北','5z':'白','6z':'發','7z':'中'
+  };
+
+  const SAMPLE_RESULT = {
+    isValidAgari: true,
+    handTiles: ['3m','4m','5p','6p','7p','2s','3s','4s','6s','7s','8s','8p','8p'],
+    winTile: '5m',
+    melds: [],
+    doraIndicator: '4m',
+    isRiichi: true,
+    advice: '牌やドラ・場風・自風・リーチをタップすると、内蔵エンジンが即座に役・符・点数を再計算します✨'
+  };
+
+  const SCAN_PROMPT = `
+あなたは麻雀牌の視覚認識エキスパートです。
+提供された画像に写っている麻雀の卓上写真から「手牌・アガリ牌・鳴き牌・ドラ表示牌」を正確に読み取り、JSONのみを返してください。
+※役・符・点数の厳密な計算はアプリ内蔵の専用計算エンジンが行うため、牌の種類・数字・赤ドラ（0m/0p/0s）・鳴きブロック・ドラ表示牌の視覚認識に全力を注いでください。
+
+【撮影パターン】
+- 俯瞰1枚写真の場合: 手牌（門前なら13枚）、倒されたアガリ牌（1枚）、右上の鳴き牌（副露）、中央の王牌（ドラ表示牌）が1枚に写っています。
+- 複数枚写真の場合: 1枚目が手牌、2枚目以降がドラ表示牌や卓全体です。
+
+【牌コード仕様】
+- マンズ: 1m, 2m, 3m, 4m, 5m, 6m, 7m, 8m, 9m (赤5萬は 0m)
+- ピンズ: 1p, 2p, 3p, 4p, 5p, 6p, 7p, 8p, 9p (赤5筒は 0p)
+- ソーズ: 1s, 2s, 3s, 4s, 5s, 6s, 7s, 8s, 9s (赤5索は 0s)
+- 字牌: 1z(東), 2z(南), 3z(西), 4z(北), 5z(白), 6z(發), 7z(中)
+
+【出力形式】
+必ず以下のJSON形式のみを返してください：
+{
+  "isValidAgari": true,
+  "handTiles": ["3m", "4m", "5p", "6p", "7p", "2s", "3s", "4s", "6s", "7s", "8s", "8p", "8p"],
+  "winTile": "5m",
+  "melds": [],
+  "doraIndicator": "4m",
+  "isRiichi": false,
+  "advice": "読み取った牌姿に誤りがあれば、牌をタップすると即座に再計算されます✨"
+}
+
+※もし手牌が不鮮明で全く読み取れない場合は:
+{
+  "isValidAgari": false,
+  "errorMessage": "手牌が不鮮明か、枚数が不足しています。手牌とドラが写るように少し上から撮り直してください。"
+}
+`.trim();
+
+  let mainBase64 = null;
+  let doraBase64 = null;
+  let currentScanData = null;
+  let activePlayer = 'child';
+  let activeWin = 'ron';
+  let isRiichiActive = true;
+  let isKiriageMangan = true;
+  let extraHanCount = 0;
+  let honbaCount = 0;
+  let kyotakuCount = 0;
+  let currentBakaze = '1z';
+  let currentJikaze = '2z';
+  let pickerTarget = 'hand';
+  let pickerIndex = -1;
+
+  function renderTile(code, badgeText, extraClass) {
+    const graphic = TileRenderer.getTileGraphic(code);
+    const cls = 'mj-tile' + (extraClass ? (' ' + extraClass) : '');
+    return '<div class="' + cls + '" title="' + TileRenderer.getTileNameJa(code) + '">' +
+             '<svg viewBox="0 0 44 62" class="w-full h-full block pointer-events-none">' +
+               '<rect x="1" y="1" width="42" height="57" rx="4" fill="#ffffff" />' +
+               graphic +
+             '</svg>' +
+             (badgeText ? '<span class="absolute -top-1.5 -right-1 bg-rose-600 text-white font-black text-[9px] px-1 py-0.2 rounded-full shadow border border-white whitespace-nowrap z-10 leading-tight">' + badgeText + '</span>' : '') +
+           '</div>';
+  }
+
+  function getApiKey() {
+    try {
+      return (localStorage.getItem(STORAGE_KEY) || '').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function updateApiKeyStatusUI() {
+    const hasKey = Boolean(getApiKey());
+    const btn = document.getElementById('apiKeyStatusBtn');
+    const txt = document.getElementById('apiKeyStatusText');
+    if (!btn || !txt) return;
+    if (hasKey) {
+      btn.className = 'text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap flex-shrink-0 bg-emerald-950/90 text-emerald-300 border-emerald-600/70 hover:bg-emerald-900';
+      txt.textContent = 'キー設定済';
+    } else {
+      btn.className = 'text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap flex-shrink-0 bg-amber-950/90 text-amber-300 border-amber-500/70 hover:bg-amber-900';
+      txt.textContent = 'APIキー設定';
+    }
+  }
+
+  function openApiModal() {
+    const input = document.getElementById('apiKeyInput');
+    if (input) {
+      input.value = getApiKey();
+      input.type = 'password';
+    }
+    const visBtn = document.getElementById('btnToggleKeyVis');
+    if (visBtn) visBtn.textContent = '表示';
+    document.getElementById('apiKeyModal').classList.remove('hidden');
+  }
+
+  function closeApiModal() {
+    document.getElementById('apiKeyModal').classList.add('hidden');
+  }
+
+  function toggleApiKeyVisibility() {
+    const input = document.getElementById('apiKeyInput');
+    const btn = document.getElementById('btnToggleKeyVis');
+    if (!input || !btn) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = '隠す';
+    } else {
+      input.type = 'password';
+      btn.textContent = '表示';
+    }
+  }
+
+  function saveApiKey() {
+    const input = document.getElementById('apiKeyInput');
+    const val = (input ? input.value : '').trim();
+    if (!val) {
+      alert('APIキーを入力してください。');
+      return;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, val);
+    } catch (e) {
+      alert('ブラウザの保存領域に書き込めませんでした（プライベートブラウズ等を解除してお試しください）。');
+      return;
+    }
+    updateApiKeyStatusUI();
+    const box = document.getElementById('aiTestResultBox');
+    if (box) {
+      box.classList.remove('hidden');
+      box.className = 'p-2.5 rounded-lg bg-emerald-950 border border-emerald-500 font-mono text-[11px] leading-relaxed text-emerald-200';
+      box.textContent = '✅ この端末にAPIキーを保存しました！「⚡ 接続テストを実行」で疎通確認できます。';
+    }
+  }
+
+  function deleteApiKey() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {}
+    const input = document.getElementById('apiKeyInput');
+    if (input) input.value = '';
+    updateApiKeyStatusUI();
+    const box = document.getElementById('aiTestResultBox');
+    if (box) {
+      box.classList.remove('hidden');
+      box.className = 'p-2.5 rounded-lg bg-slate-900 border border-slate-600 font-mono text-[11px] leading-relaxed text-slate-300';
+      box.textContent = '🗑️ この端末のAPIキーを削除しました。';
+    }
+  }
+
+  async function callGemini(apiKey, payload) {
+    let lastError = '';
+    for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
+      const model = MODEL_CANDIDATES[i];
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const start = Date.now();
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const elapsed = Date.now() - start;
+        const text = await resp.text();
+        if (resp.status === 429) {
+          return {
+            ok: false,
+            error: 'Google AIの無料利用上限に達しました。1分ほど待ってからもう一度お試しください。（課金は発生しません）'
+          };
+        }
+        if (resp.status === 400 || resp.status === 403) {
+          lastError = 'HTTP ' + resp.status + ': APIキーが無効か権限エラーです。キーを再確認してください。';
+          continue;
+        }
+        if (resp.ok) {
+          const data = JSON.parse(text);
+          const candidate = data.candidates && data.candidates[0];
+          const replyText = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
+          if (replyText) {
+            return { ok: true, model: model, elapsed: elapsed, text: replyText };
+          }
+        } else {
+          lastError = 'HTTP ' + resp.status + ': ' + text.substring(0, 140);
+        }
+      } catch (err) {
+        lastError = err.toString();
+      }
+    }
+    return { ok: false, error: lastError || 'AIモデルへの接続に失敗しました。' };
+  }
+
+  async function runAiConnectionTest() {
+    const input = document.getElementById('apiKeyInput');
+    const apiKey = ((input && input.value.trim()) || getApiKey()).trim();
+    const btn = document.getElementById('btnRunTest');
+    const box = document.getElementById('aiTestResultBox');
+
+    if (!apiKey) {
+      box.classList.remove('hidden');
+      box.className = 'p-2.5 rounded-lg bg-rose-950 border border-rose-500 font-mono text-[11px] leading-relaxed text-rose-200';
+      box.textContent = '❌ まず上の入力欄に Gemini APIキーを貼り付けてください。';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '通信中…';
+    box.classList.remove('hidden');
+    box.className = 'p-2.5 rounded-lg bg-slate-900 border border-teal-500/50 font-mono text-[11px] leading-relaxed text-teal-300';
+    box.textContent = 'Google AI (Gemini) との通信をテストしています…';
+
+    const res = await callGemini(apiKey, {
+      contents: [{ parts: [{ text: '麻雀の役「立直」は何飜ですか？1行で簡潔に答えてください。' }] }]
+    });
+
+    btn.disabled = false;
+    btn.textContent = '⚡ 接続テストを実行';
+
+    if (res.ok) {
+      try { localStorage.setItem(STORAGE_KEY, apiKey); } catch (e) {}
+      updateApiKeyStatusUI();
+      box.className = 'p-2.5 rounded-lg bg-emerald-950 border border-emerald-500 font-mono text-[11px] leading-relaxed text-emerald-200';
+      box.innerHTML = '✅ <b>通信成功！正常に動作しています</b><br>' +
+                      '・モデル: ' + res.model + '<br>' +
+                      '・応答速度: ' + res.elapsed + 'ms<br>' +
+                      '・AI返答: ' + res.text.trim().replace(/</g, '&lt;');
+    } else {
+      box.className = 'p-2.5 rounded-lg bg-rose-950 border border-rose-500 font-mono text-[11px] leading-relaxed text-rose-200';
+      box.textContent = '❌ エラー: ' + res.error;
+    }
+  }
+
+  function normalizeScanData(raw) {
+    if (!raw) return null;
+    if (raw._normalized) return raw;
+
+    const copy = JSON.parse(JSON.stringify(raw));
+    const tiles = Array.isArray(copy.handTiles) ? copy.handTiles.slice() : [];
+    const melds = Array.isArray(copy.melds) ? copy.melds.slice() : [];
+    const expectedHandLen = Math.max(1, 13 - melds.length * 3);
+    let winTile = copy.winTile || null;
+
+    if (tiles.length >= expectedHandLen + 1) {
+      if (winTile) {
+        const matchIdx = tiles.lastIndexOf(winTile);
+        if (matchIdx !== -1) tiles.splice(matchIdx, 1);
+        else winTile = tiles.pop();
+      } else {
+        winTile = tiles.pop();
+      }
+      while (tiles.length > expectedHandLen) tiles.pop();
+    } else if (!winTile && tiles.length > 0) {
+      winTile = tiles.pop();
+    }
+
+    copy.handTiles = tiles;
+    copy.winTile = winTile || '5m';
+    copy.melds = melds;
+    if (copy.doraIndicator === undefined) copy.doraIndicator = null;
+    copy._normalized = true;
+    return copy;
+  }
+
+  function compressImage(dataUrl, maxEdge, quality, callback) {
+    const img = new Image();
+    img.onload = function() {
+      let w = img.width;
+      let h = img.height;
+      if (w > maxEdge || h > maxEdge) {
+        if (w > h) {
+          h = Math.round((h * maxEdge) / w);
+          w = maxEdge;
+        } else {
+          w = Math.round((w * maxEdge) / h);
+          h = maxEdge;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.src = dataUrl;
+  }
+
+  function handleMainFileSelect(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      compressImage(evt.target.result, 2400, 0.90, function(compressed) {
+        mainBase64 = compressed;
+        document.getElementById('mainPreviewImg').src = compressed;
+        document.getElementById('uploadPrompt').classList.add('hidden');
+        document.getElementById('previewArea').classList.remove('hidden');
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleDoraFileSelect(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      compressImage(evt.target.result, 1600, 0.90, function(compressed) {
+        doraBase64 = compressed;
+        document.getElementById('doraPreviewImg').src = compressed;
+        document.getElementById('doraEmptyPrompt').classList.add('hidden');
+        document.getElementById('doraFilledPrompt').classList.remove('hidden');
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetMainPhoto() {
+    mainBase64 = null;
+    document.getElementById('mainCameraInput').value = '';
+    document.getElementById('galleryInput').value = '';
+    if (!doraBase64) resetAll();
+    else document.getElementById('mainPreviewImg').src = '';
+  }
+
+  function removeDoraPhoto() {
+    doraBase64 = null;
+    document.getElementById('doraCameraInput').value = '';
+    document.getElementById('doraFilledPrompt').classList.add('hidden');
+    document.getElementById('doraEmptyPrompt').classList.remove('hidden');
+  }
+
+  function resetAll() {
+    mainBase64 = null;
+    doraBase64 = null;
+    document.getElementById('mainCameraInput').value = '';
+    document.getElementById('galleryInput').value = '';
+    document.getElementById('doraCameraInput').value = '';
+    removeDoraPhoto();
+    document.getElementById('previewArea').classList.add('hidden');
+    document.getElementById('loadingArea').classList.add('hidden');
+    document.getElementById('resultCard').classList.add('hidden');
+    document.getElementById('uploadPrompt').classList.remove('hidden');
+  }
+
+  async function executeScan() {
+    if (!mainBase64) return;
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      alert('カメラ判定を使うには、まず右上の「🔑 APIキー設定」から無料のGemini APIキーをこの端末に保存してください。');
+      openApiModal();
+      return;
+    }
+
+    document.getElementById('previewArea').classList.add('hidden');
+    document.getElementById('loadingArea').classList.remove('hidden');
+
+    const parts = [{ text: SCAN_PROMPT }];
+    const images = [mainBase64];
+    if (doraBase64) images.push(doraBase64);
+    images.forEach(function(imgBase64) {
+      const cleanBase64 = imgBase64.replace(/^data:image\/[a-zA-Z]+;base64,/, '');
+      parts.push({
+        inline_data: { mime_type: 'image/jpeg', data: cleanBase64 }
+      });
+    });
+
+    const res = await callGemini(apiKey, {
+      contents: [{ parts: parts }],
+      generationConfig: {
+        temperature: 0.1,
+        response_mime_type: 'application/json'
+      }
+    });
+
+    document.getElementById('loadingArea').classList.add('hidden');
+
+    if (!res.ok) {
+      alert('AI判定エラー: ' + res.error);
+      document.getElementById('previewArea').classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const cleaned = res.text.replace(/```json/g, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      if (parsed.isValidAgari === false) {
+        alert(parsed.errorMessage || '手牌の認識に失敗しました。もう一度撮影してください。');
+        document.getElementById('previewArea').classList.remove('hidden');
+        return;
+      }
+      renderResult(parsed, true);
+    } catch (err) {
+      alert('AI応答の解析に失敗しました: ' + err.toString());
+      document.getElementById('previewArea').classList.remove('hidden');
+    }
+  }
+
+  function loadSampleDemo() {
+    renderResult(SAMPLE_RESULT, true);
+  }
+
+  function syncOptionButtonsUI() {
+    const hasMelds = currentScanData && currentScanData.melds && currentScanData.melds.length > 0;
+    if (hasMelds) isRiichiActive = false;
+
+    const btnROn = document.getElementById('btnRiichiOn');
+    const btnROff = document.getElementById('btnRiichiOff');
+    if (btnROn && btnROff) {
+      btnROn.disabled = Boolean(hasMelds);
+      btnROn.className = isRiichiActive
+        ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer'
+        : ('px-2 py-0.5 rounded font-bold text-slate-400 transition ' + (hasMelds ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'));
+      btnROff.className = !isRiichiActive
+        ? 'px-2 py-0.5 rounded font-bold bg-slate-600 text-white transition cursor-pointer'
+        : 'px-2 py-0.5 rounded font-bold text-slate-400 transition cursor-pointer';
+    }
+
+    const btnK = document.getElementById('btnKiriageToggle');
+    if (btnK) {
+      btnK.textContent = isKiriageMangan ? 'あり' : 'なし';
+      btnK.className = isKiriageMangan
+        ? 'px-2.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer'
+        : 'px-2.5 py-0.5 rounded font-bold bg-slate-700 text-slate-300 transition cursor-pointer';
+    }
+  }
+
+  function renderResult(data, shouldScroll) {
+    currentScanData = normalizeScanData(data);
+    extraHanCount = 0;
+    if (typeof data.isRiichi === 'boolean') {
+      isRiichiActive = data.isRiichi;
+    } else {
+      isRiichiActive = !(currentScanData.melds && currentScanData.melds.length > 0);
+    }
+    document.getElementById('resultCard').classList.remove('hidden');
+    recalculateAndRender();
+    if (shouldScroll) {
+      document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  function recalculateAndRender() {
+    if (!currentScanData) return;
+    syncOptionButtonsUI();
+
+    const calc = MahjongScorer.score({
+      handTiles: currentScanData.handTiles,
+      winTile: currentScanData.winTile,
+      melds: currentScanData.melds,
+      doraIndicators: currentScanData.doraIndicator ? [currentScanData.doraIndicator] : [],
+      isParent: activePlayer === 'parent',
+      isTsumo: activeWin === 'tsumo',
+      bakaze: currentBakaze,
+      jikaze: currentJikaze,
+      isRiichi: isRiichiActive,
+      extraHan: extraHanCount,
+      kiriageMangan: isKiriageMangan
+    });
+
+    currentScanData._lastCalc = calc;
+    currentScanData.han = calc.han;
+    currentScanData.fu = calc.fu;
+    currentScanData.scoreTitle = calc.scoreTitle;
+    currentScanData.yakuList = calc.yakuList;
+    currentScanData.scores = calc.scores;
+
+    const rowTop = document.getElementById('handRowTop');
+    const rowBottom = document.getElementById('handRowBottom');
+    const winTileBox = document.getElementById('independentWinTileBox');
+    const meldsBox = document.getElementById('meldsContainer');
+    rowTop.innerHTML = '';
+    rowBottom.innerHTML = '';
+    if (winTileBox) winTileBox.innerHTML = '';
+    meldsBox.innerHTML = '';
+
+    const handTiles = currentScanData.handTiles || [];
+    const hasMelds = currentScanData.melds && currentScanData.melds.length > 0;
+    document.getElementById('agariTypeLabel').textContent = hasMelds ? '鳴き手' : '門前';
+
+    const topCount = 7;
+    handTiles.forEach(function(tile, idx) {
+      const span = document.createElement('span');
+      span.className = 'cursor-pointer hover:scale-105 active:scale-95 transition inline-block';
+      span.title = 'タップして牌を修正';
+      span.onclick = function() { openPicker('hand', idx); };
+      span.innerHTML = renderTile(tile);
+      if (idx < topCount) rowTop.appendChild(span);
+      else rowBottom.appendChild(span);
+    });
+
+    const targetWinTile = currentScanData.winTile;
+    if (targetWinTile && winTileBox) {
+      const winSpan = document.createElement('span');
+      winSpan.className = 'cursor-pointer hover:scale-105 active:scale-95 transition inline-block relative ring-2 ring-rose-500 rounded shadow-md';
+      winSpan.title = 'アガリ牌（タップして修正）';
+      winSpan.onclick = function() { openPicker('win', -1); };
+      winSpan.innerHTML = renderTile(targetWinTile, '和');
+      winTileBox.appendChild(winSpan);
+    }
+
+    const winLabel = document.getElementById('winTileTypeLabel');
+    if (winLabel) winLabel.textContent = activeWin === 'ron' ? 'ロン牌 🎯' : 'ツモ牌 ✨';
+
+    if (hasMelds) {
+      meldsBox.classList.remove('hidden');
+      currentScanData.melds.forEach(function(meldGroup) {
+        const tilesArr = Array.isArray(meldGroup) ? meldGroup : (meldGroup.tiles || []);
+        const mDiv = document.createElement('div');
+        mDiv.className = 'flex items-center gap-0.5 bg-emerald-900/80 p-1 rounded-lg border border-emerald-700/60 shadow-sm';
+        tilesArr.forEach(function(mTile) {
+          const mSpan = document.createElement('span');
+          mSpan.innerHTML = renderTile(mTile);
+          mDiv.appendChild(mSpan);
+        });
+        meldsBox.appendChild(mDiv);
+      });
+    } else {
+      meldsBox.classList.add('hidden');
+    }
+
+    const doraSlot = document.getElementById('doraIndicatorSlot');
+    const doraLabel = document.getElementById('doraTargetLabel');
+    if (doraSlot && doraLabel) {
+      if (currentScanData.doraIndicator) {
+        const nextDora = MahjongScorer.getNextDora(currentScanData.doraIndicator);
+        doraSlot.innerHTML = renderTile(currentScanData.doraIndicator, '', 'mj-tile-xs');
+        doraLabel.textContent = '→ ドラ: ' + (TILE_JA_SHORT[nextDora] || nextDora) + ' (' + (calc.doraCount || 0) + '枚)';
+      } else {
+        doraSlot.innerHTML = '<span class="text-[11px] text-emerald-200">＋ タップして設定</span>';
+        doraLabel.textContent = '';
+      }
+    }
+
+    const warnBox = document.getElementById('handWarningBanner');
+    if (warnBox) {
+      if (!calc.isValidAgari) {
+        warnBox.classList.remove('hidden');
+        warnBox.textContent = '⚠️ ' + (calc.errorReason || 'アガリ形が未完成です。誤認識された牌をタップして修正してください。');
+      } else if (calc.isYakunashi) {
+        warnBox.classList.remove('hidden');
+        warnBox.textContent = '⚠️ 役なしのためアガれません（立直を「あり」にするか、ツモ・場風/自風・牌の修正を確認してください）';
+      } else {
+        warnBox.classList.add('hidden');
+      }
+    }
+
+    const yakuBox = document.getElementById('yakuListDisplay');
+    yakuBox.innerHTML = '';
+    if (calc.yakuList && calc.yakuList.length > 0) {
+      calc.yakuList.forEach(function(y) {
+        const div = document.createElement('div');
+        div.className = 'bg-slate-900/90 border border-slate-700/80 px-2.5 py-1.5 rounded-lg flex items-center justify-between text-slate-200';
+        div.innerHTML = '<span class="font-bold">' + y.name + '</span><span class="text-teal-400 font-mono font-bold">' + (calc.isYakuman ? '役満' : (y.han + '飜')) + '</span>';
+        yakuBox.appendChild(div);
+      });
+    } else {
+      const emptyDiv = document.createElement('div');
+      emptyDiv.className = 'col-span-full bg-slate-900/70 border border-slate-700/60 px-3 py-2 rounded-lg text-slate-400 text-center';
+      emptyDiv.textContent = calc.isValidAgari ? '成立している役がありません' : '牌を修正すると自動で役が表示されます';
+      yakuBox.appendChild(emptyDiv);
+    }
+
+    const fuBreakEl = document.getElementById('fuBreakdownDisplay');
+    if (fuBreakEl) {
+      fuBreakEl.textContent = (calc.isValidAgari && calc.fuBreakdown && calc.fuBreakdown.length > 0)
+        ? ('符内訳: ' + calc.fuBreakdown.join(' / '))
+        : '';
+    }
+
+    const adviceEl = document.getElementById('adviceDisplay');
+    if (adviceEl) {
+      if (!calc.isValidAgari) {
+        adviceEl.textContent = 'AIの読み間違いがある場合は、上の牌をタップして正しい牌に差し替えると即座に点数が出ます！';
+      } else if (calc.isYakunashi) {
+        adviceEl.textContent = '形は揃っていますが役がありません。リーチしている場合は「立直：あり」をタップしてください！';
+      } else {
+        adviceEl.textContent = currentScanData.advice || '牌やドラ・場風/自風を変更するとリアルタイムで自動再計算されます！';
+      }
+    }
+
+    updateScoreDisplay();
+  }
+
+  function updateScoreDisplay() {
+    if (!currentScanData) return;
+    const calc = currentScanData._lastCalc;
+    if (!calc || !calc.isValidAgari || calc.isYakunashi) {
+      document.getElementById('hanFuBadge').textContent = calc && calc.isYakunashi ? ('0飜 ' + (calc.fu || 30) + '符') : '---';
+      document.getElementById('scoreTitleBadge').textContent = calc && calc.isYakunashi ? '役なし' : '未完成';
+      document.getElementById('scoreValue').textContent = '---';
+      document.getElementById('speechCall').textContent = calc && calc.isYakunashi ? '役がありません' : '牌を修正してください';
+      document.getElementById('paymentDetail').textContent = calc && calc.isYakunashi ? '立直ONまたは手牌の確認をしてください' : 'タップして正しい牌を選ぶと自動計算されます';
+      return;
+    }
+
+    const key = activePlayer + (activeWin === 'ron' ? 'Ron' : 'Tsumo');
+    const baseScoreVal = currentScanData.scores ? currentScanData.scores[key] : '---';
+
+    document.getElementById('hanFuBadge').textContent = calc.isYakuman
+      ? '役満'
+      : (currentScanData.han + '飜 ' + (currentScanData.fu || 30) + '符');
+    document.getElementById('scoreTitleBadge').textContent = currentScanData.scoreTitle || '';
+
+    let displayValue = '';
+    let speechText = '';
+    let paymentText = '';
+    const kyotakuBonus = kyotakuCount * 1000;
+    const kyotakuSpeech = kyotakuCount > 0 ? ('、リーチ棒' + kyotakuCount + '本') : '';
+
+    if (activeWin === 'ron') {
+      if (typeof baseScoreVal === 'number') {
+        const honbaAdd = honbaCount * 300;
+        const totalPay = baseScoreVal + honbaAdd;
+        const totalReceipt = totalPay + kyotakuBonus;
+        displayValue = totalPay.toLocaleString() + ' 点';
+        speechText = honbaCount > 0
+          ? ('「ロン！ ' + baseScoreVal + 'は' + totalPay + '点' + kyotakuSpeech + 'です！」')
+          : ('「ロン！ ' + baseScoreVal + '点' + kyotakuSpeech + 'です！」');
+        paymentText = '放銃者から ' + totalPay.toLocaleString() + '点';
+        if (kyotakuCount > 0) {
+          paymentText += ' ＋ 供託リーチ棒 ' + kyotakuBonus.toLocaleString() + '点（合計 ' + totalReceipt.toLocaleString() + '点）';
+        }
+      } else {
+        displayValue = baseScoreVal;
+        speechText = 'ロン！';
+      }
+    } else {
+      const honbaPerPlayer = honbaCount * 100;
+      if (activePlayer === 'parent') {
+        const match = String(baseScoreVal).match(/^(\d+)オール$/);
+        if (match) {
+          const eachBase = parseInt(match[1], 10);
+          const eachPay = eachBase + honbaPerPlayer;
+          displayValue = eachPay + 'オール';
+          speechText = honbaCount > 0
+            ? ('「ツモ！ ' + eachBase + 'オールは' + eachPay + 'オール' + kyotakuSpeech + 'です！」')
+            : ('「ツモ！ ' + eachBase + 'オール' + kyotakuSpeech + 'です！」');
+          paymentText = '子3人が各自 ' + eachPay.toLocaleString() + '点ずつ支払い';
+        } else {
+          displayValue = baseScoreVal;
+          speechText = '「ツモ！ ' + baseScoreVal + kyotakuSpeech + 'です！」';
+        }
+      } else {
+        const match = String(baseScoreVal).match(/^(\d+)[・/](\d+)$/);
+        if (match) {
+          const childBase = parseInt(match[1], 10);
+          const parentBase = parseInt(match[2], 10);
+          const childPay = childBase + honbaPerPlayer;
+          const parentPay = parentBase + honbaPerPlayer;
+          displayValue = childPay + '・' + parentPay;
+          speechText = honbaCount > 0
+            ? ('「ツモ！ ' + childBase + '・' + parentBase + 'は' + childPay + '・' + parentPay + kyotakuSpeech + 'です！」')
+            : ('「ツモ！ ' + childBase + '・' + parentBase + kyotakuSpeech + 'です！」');
+          paymentText = '親が ' + parentPay.toLocaleString() + '点、子2人が各自 ' + childPay.toLocaleString() + '点支払い';
+        } else {
+          displayValue = baseScoreVal;
+          speechText = '「ツモ！ ' + baseScoreVal + kyotakuSpeech + 'です！」';
+        }
+      }
+      if (kyotakuCount > 0) {
+        paymentText += ' ＋ 供託リーチ棒 ' + kyotakuBonus.toLocaleString() + '点 受取';
+      }
+    }
+
+    document.getElementById('scoreValue').textContent = displayValue;
+    document.getElementById('speechCall').textContent = speechText;
+    document.getElementById('paymentDetail').textContent = paymentText;
+  }
+
+  function changeExtraHan(delta) {
+    if (!currentScanData) return;
+    extraHanCount = Math.max(0, Math.min(8, extraHanCount + delta));
+    recalculateAndRender();
+  }
+
+  function setRiichi(flag) {
+    const hasMelds = currentScanData && currentScanData.melds && currentScanData.melds.length > 0;
+    isRiichiActive = hasMelds ? false : Boolean(flag);
+    recalculateAndRender();
+  }
+
+  function toggleKiriageMangan() {
+    isKiriageMangan = !isKiriageMangan;
+    recalculateAndRender();
+  }
+
+  function changeHonba(delta) {
+    honbaCount = Math.max(0, honbaCount + delta);
+    document.getElementById('honbaDisplay').textContent = honbaCount;
+    updateScoreDisplay();
+  }
+
+  function changeKyotaku(delta) {
+    kyotakuCount = Math.max(0, kyotakuCount + delta);
+    document.getElementById('kyotakuDisplay').textContent = kyotakuCount;
+    updateScoreDisplay();
+  }
+
+  function setBakaze(z) {
+    currentBakaze = z;
+    document.getElementById('btnBakazeTon').className = z === '1z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+    document.getElementById('btnBakazeNan').className = z === '2z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+    recalculateAndRender();
+  }
+
+  function updateJikazeButtonsUI(z) {
+    const ids = ['btnJikazeTon', 'btnJikazeNan', 'btnJikazeSha', 'btnJikazePei'];
+    const zCodes = ['1z', '2z', '3z', '4z'];
+    ids.forEach(function(id, idx) {
+      document.getElementById(id).className = zCodes[idx] === z ? 'px-1.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+    });
+  }
+
+  function setJikaze(z) {
+    currentJikaze = z;
+    updateJikazeButtonsUI(z);
+    activePlayer = (z === '1z') ? 'parent' : 'child';
+    document.getElementById('tabChild').className = activePlayer === 'child' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    document.getElementById('tabParent').className = activePlayer === 'parent' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    recalculateAndRender();
+  }
+
+  function setPlayerType(p) {
+    activePlayer = p;
+    document.getElementById('tabChild').className = p === 'child' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    document.getElementById('tabParent').className = p === 'parent' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    if (p === 'parent' && currentJikaze !== '1z') {
+      currentJikaze = '1z';
+      updateJikazeButtonsUI('1z');
+    } else if (p === 'child' && currentJikaze === '1z') {
+      currentJikaze = '2z';
+      updateJikazeButtonsUI('2z');
+    }
+    recalculateAndRender();
+  }
+
+  function setWinType(w) {
+    activeWin = w;
+    document.getElementById('tabRon').className = w === 'ron' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    document.getElementById('tabTsumo').className = w === 'tsumo' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    const label = document.getElementById('winTileTypeLabel');
+    if (label) label.textContent = w === 'ron' ? 'ロン牌 🎯' : 'ツモ牌 ✨';
+    recalculateAndRender();
+  }
+
+  function openPicker(target, idx) {
+    pickerTarget = target;
+    pickerIndex = idx;
+    const titleEl = document.getElementById('pickerModalTitle');
+    const clearBtn = document.getElementById('btnClearDora');
+    if (titleEl) {
+      if (target === 'dora') titleEl.textContent = 'ドラ表示牌を選択してください';
+      else if (target === 'win') titleEl.textContent = 'アガリ牌を選択してください';
+      else titleEl.textContent = '正しい牌を選択してください';
+    }
+    if (clearBtn) clearBtn.classList.toggle('hidden', target !== 'dora');
+
+    const grid = document.getElementById('pickerGrid');
+    grid.innerHTML = '';
+    ALL_TILES.forEach(function(code) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p-0.5 hover:scale-105 transition cursor-pointer flex justify-center';
+      btn.innerHTML = renderTile(code);
+      btn.onclick = function() {
+        if (pickerTarget === 'win') currentScanData.winTile = code;
+        else if (pickerTarget === 'dora') currentScanData.doraIndicator = code;
+        else currentScanData.handTiles[pickerIndex] = code;
+        closePicker();
+        recalculateAndRender();
+      };
+      grid.appendChild(btn);
+    });
+    document.getElementById('pickerModal').classList.remove('hidden');
+  }
+
+  function clearDoraIndicator() {
+    if (currentScanData) currentScanData.doraIndicator = null;
+    closePicker();
+    recalculateAndRender();
+  }
+
+  function closePicker() {
+    document.getElementById('pickerModal').classList.add('hidden');
+  }
+
+  function init() {
+    updateApiKeyStatusUI();
+    const mainInput = document.getElementById('mainCameraInput');
+    const galleryInput = document.getElementById('galleryInput');
+    const doraInput = document.getElementById('doraCameraInput');
+    if (mainInput) {
+      mainInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) handleMainFileSelect(e.target.files[0]);
+      });
+    }
+    if (galleryInput) {
+      galleryInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) handleMainFileSelect(e.target.files[0]);
+      });
+    }
+    if (doraInput) {
+      doraInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) handleDoraFileSelect(e.target.files[0]);
+      });
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', init);
+  }
+
+  return {
+    openApiModal,
+    closeApiModal,
+    toggleApiKeyVisibility,
+    saveApiKey,
+    deleteApiKey,
+    runAiConnectionTest,
+    loadSampleDemo,
+    executeScan,
+    resetMainPhoto,
+    removeDoraPhoto,
+    resetAll,
+    setPlayerType,
+    setWinType,
+    setBakaze,
+    setJikaze,
+    setRiichi,
+    toggleKiriageMangan,
+    changeExtraHan,
+    changeHonba,
+    changeKyotaku,
+    openPicker,
+    clearDoraIndicator,
+    closePicker
+  };
+})();
