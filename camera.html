@@ -18,9 +18,9 @@
   <meta property="og:description" content="手牌をカメラ撮影またはタップ入力するだけで、役・符・点数・申告コールを即座に自動算出！">
   <meta property="og:image" content="https://mahjong-lab.github.io/mahjong-study/icons/icon-512.png">
 
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v18">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v18">
-  <link rel="manifest" href="./manifest.json?v=20261120_v18">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
+  <link rel="manifest" href="./manifest-camera.json?v=20261120_v19">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -91,15 +91,14 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-teal-500">
 
-  <!-- ヘッダー & 3大タブナビ -->
+  <!-- ヘッダー（カメラ点数スキャナー専用） -->
   <header class="bg-slate-950/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30 shadow-lg">
     <div class="max-w-2xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="text-xl flex-shrink-0">🀄</span>
+        <span class="text-xl flex-shrink-0">📷</span>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">麻雀アシスト ポータル</h1>
-            <span class="text-[10px] bg-teal-950 text-teal-300 border border-teal-700 px-1.5 py-0.5 rounded-full font-bold whitespace-nowrap">PWA版</span>
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">麻雀カメラ点数スキャナー</h1>
           </div>
         </div>
       </div>
@@ -108,22 +107,6 @@
         <span>🔑</span>
         <span id="apiKeyStatusText">APIキー設定</span>
       </button>
-    </div>
-
-    <!-- 3タブ統合ナビゲーション -->
-    <div class="max-w-2xl mx-auto px-3 pb-2 flex items-center gap-1.5">
-      <a href="./camera.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-teal-500 text-slate-950 shadow transition flex items-center justify-center gap-1 whitespace-nowrap">
-        <span>📷</span>
-        <span>カメラ判定</span>
-      </a>
-      <a href="./beginner.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition flex items-center justify-center gap-1 whitespace-nowrap">
-        <span>🧩</span>
-        <span>超入門パズル</span>
-      </a>
-      <a href="./index.html" class="flex-1 py-1.5 px-2 rounded-lg font-bold text-xs sm:text-sm bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition flex items-center justify-center gap-1 whitespace-nowrap">
-        <span>🀄</span>
-        <span>実戦練習</span>
-      </a>
     </div>
   </header>
 
@@ -448,9 +431,9 @@
   </div>
 
   <!-- 共通モジュール -->
-  <script src="./js/shared/tile-renderer.js?v=20261120_v18"></script>
-  <script src="./js/shared/mahjong-scorer.js?v=20261120_v18"></script>
-  <script src="./js/camera-app.js?v=20261120_v18"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261120_v19"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261120_v19"></script>
+  <script src="./js/camera-app.js?v=20261120_v19"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>
