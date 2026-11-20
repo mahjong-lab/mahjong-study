@@ -214,6 +214,9 @@ const app = {
       : '🎲 ランダム5問特訓';
     document.getElementById('qTotal').textContent = this.questions.length;
 
+    if (typeof gtag === 'function') {
+      gtag('event', 'quiz_start', { app_section: 'beginner', stage_key: stageKey });
+    }
     this.renderQuestion();
   },
 
@@ -665,6 +668,9 @@ const app = {
 
     const total = this.questions.length;
     const acc = Math.round((this.score / total) * 100);
+    if (typeof gtag === 'function') {
+      gtag('event', 'quiz_complete', { app_section: 'beginner', stage_key: this.currentStageKey, score: this.score, total: total, accuracy: acc });
+    }
     const allCount = this.getTotalPoolCount();
 
     const currentIdx = STAGES_META.findIndex(s => s.key === this.currentStageKey);

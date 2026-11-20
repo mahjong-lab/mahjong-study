@@ -421,6 +421,9 @@ const CameraApp = (function() {
         document.getElementById('previewArea').classList.remove('hidden');
         return;
       }
+      if (typeof gtag === 'function') {
+        gtag('event', 'camera_scan', { model: res.model || 'gemini', has_dora_photo: Boolean(doraBase64) });
+      }
       renderResult(parsed, true);
     } catch (err) {
       alert('AI応答の解析に失敗しました: ' + err.toString());
@@ -429,6 +432,9 @@ const CameraApp = (function() {
   }
 
   function loadSampleDemo() {
+    if (typeof gtag === 'function') {
+      gtag('event', 'camera_sample', { app_section: 'camera' });
+    }
     renderResult(SAMPLE_RESULT, true);
   }
 

@@ -105,6 +105,9 @@ const app = {
     document.getElementById('quizCategoryBadge').textContent = catNames[categoryKey] || '麻雀レッスン';
     document.getElementById('totalQuestionsNum').textContent = this.questions.length;
 
+    if (typeof gtag === 'function') {
+      gtag('event', 'quiz_start', { app_section: 'training', category: categoryKey });
+    }
     this.renderQuestion();
   },
 
@@ -465,6 +468,9 @@ const app = {
     document.getElementById('resultTotal').textContent = total;
 
     const accuracy = Math.round((this.score / total) * 100);
+    if (typeof gtag === 'function') {
+      gtag('event', 'quiz_complete', { app_section: 'training', category: this.currentCategory, score: this.score, total: total, accuracy: accuracy });
+    }
     document.getElementById('resultAccuracy').textContent = `${accuracy}%`;
     document.getElementById('resultStreak').textContent = `${this.stats.streak}問連続 🔥`;
 
