@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>麻雀カンペ</title>
+  <meta name="description" content="対局中に0.05秒で開いて1画面で読める、スマホ特化の超軽量麻雀点数・役カンペ。">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
+  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v28">
+  <meta name="theme-color" content="#070b14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="麻雀カンペ">
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #101827;
+      --panel2: #162033;
+      --border: #24324a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --teal: #2dd4bf;
+      --teal-bg: #0f2e2e;
+      --amber: #fbbf24;
+      --amber-bg: #2f230a;
+      --rose: #fb7185;
+      --indigo: #a5b4fc;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      padding-top: env(safe-area-inset-top);
+    }
+    /* メイン表示エリア */
+    .view {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 6px 8px;
+    }
+    .view.hidden { display: none; }
+
+    /* 点数表ビュー：1画面収まり最適化 */
+    .score-view {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .status-player {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill-role {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .pill-child { background: #134e4a; color: #5eead4; }
+    .pill-parent { background: #78350f; color: #fde68a; }
+    .pill-honba {
+      color: var(--amber);
+      font-size: 11px;
+    }
+    .legend {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .legend .ron-dot { color: var(--text); }
+    .legend .tsumo-dot { color: var(--teal); }
+
+    /* 点数テーブル */
+    table.stbl {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 3px;
+      table-layout: fixed;
+    }
+    table.stbl th {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 3px 2px;
+      text-align: center;
+    }
+    table.stbl th.col-fu { width: 22%; text-align: left; padding-left: 4px; }
+    table.stbl td {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      text-align: center;
+      padding: 6px 2px;
+      vertical-align: middle;
+    }
+    table.stbl td.fu-cell {
+      background: var(--panel2);
+      text-align: left;
+      padding: 5px 5px;
+    }
+    .fu-num {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.1;
+    }
+    .fu-hint {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--teal);
+      margin-top: 2px;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .v-ron {
+      display: block;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .v-ron.honba-on { color: var(--amber); }
+    .v-tsumo {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--teal);
+      margin-top: 2px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .v-sub {
+      display: block;
+      font-size: 8.5px;
+      color: var(--muted);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .v-dash {
+      color: #475569;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    td.cell-mangan {
+      background: var(--amber-bg);
+      border-color: #78350f;
+    }
+    .tag-mangan {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--amber);
+    }
+
+    /* 満貫〜役満カード帯 */
+    .limit-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+    }
+    .limit-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 2px;
+      text-align: center;
+    }
+    .limit-card.c-m { border-color: #854d0e; background: #1e190b; }
+    .limit-card.c-h { border-color: #9a3412; background: #22140c; }
+    .limit-card.c-b { border-color: #9f1239; background: #230f18; }
+    .limit-card.c-s { border-color: #6b21a8; background: #1d1029; }
+    .limit-card.c-y { border-color: #eab308; background: #261e07; }
+    .l-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--amber);
+      line-height: 1.1;
+    }
+    .l-han {
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .l-ron {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+    }
+    .l-ron.honba-on { color: var(--amber); }
+    .l-tsumo {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--teal);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+
+    /* 役一覧ビュー */
+    .yaku-sec {
+      margin-bottom: 10px;
+    }
+    .yaku-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--amber);
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .yaku-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .yaku-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+    }
+    .y-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .y-desc {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+    }
+    .y-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .t-men { background: #312e81; color: #c7d2fe; }
+    .t-ok  { background: #134e4a; color: #5eead4; }
+    .t-kui { background: #78350f; color: #fde68a; }
+    .t-ym  { background: #881337; color: #fecdd3; }
+
+    .fu-mini {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+    .fu-mini b { color: var(--text); }
+
+    /* 親指操作ドック（下部固定） */
+    .dock {
+      flex-shrink: 0;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ctrl-bar {
+      display: grid;
+      grid-template-columns: 1.15fr 1.85fr;
+      gap: 6px;
+    }
+    .ctrl-bar.hidden { display: none; }
+    .seg {
+      display: flex;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 8px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .seg button.active-child { background: var(--teal); color: #042f2e; }
+    .seg button.active-parent { background: var(--amber); color: #1c1917; }
+    .seg button.active-honba { background: #334155; color: var(--amber); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tabs button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 900;
+      padding: 11px 6px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    .tabs button.active {
+      background: #134e4a;
+      border-color: var(--teal);
+      color: #f0fdfa;
+    }
+
+    @media (max-height: 700px) {
+      table.stbl td { padding: 4px 1px; }
+      .v-ron { font-size: 14px; }
+      .l-ron { font-size: 12.5px; }
+      .seg button { padding: 6px 2px; }
+      .tabs button { padding: 9px 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- タブ1: 点数表 -->
+    <main id="viewScore" class="view score-view">
+      <div class="status-strip">
+        <div class="status-player">
+          <span id="rolePill" class="pill-role pill-child">子（ロン / ツモ）</span>
+          <span id="honbaPill" class="pill-honba"></span>
+        </div>
+        <div class="legend"><span class="ron-dot">上:ロン</span> / <span class="tsumo-dot">下:ツモ</span></div>
+      </div>
+
+      <table class="stbl" aria-label="麻雀点数早見表">
+        <thead>
+          <tr>
+            <th class="col-fu">符 / 目安</th>
+            <th>1飜</th>
+            <th>2飜</th>
+            <th>3飜</th>
+            <th>4飜</th>
+          </tr>
+        </thead>
+        <tbody id="scoreTbody"></tbody>
+      </table>
+
+      <div id="limitGrid" class="limit-grid" aria-label="満貫から役満の点数"></div>
+    </main>
+
+    <!-- タブ2: 役一覧 -->
+    <section id="viewYaku" class="view hidden" aria-label="麻雀役カンペ">
+      <div class="yaku-sec">
+        <div class="yaku-hd"><span>1飜</span><span>基本役</span></div>
+        <div class="yaku-list">
+          <div class="yaku-row"><span class="y-name">立直（リーチ）</span><span class="y-desc">門前テンパイ宣言</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">門前清自摸和</span><span class="y-desc">鳴かずにツモ</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">平和（ピンフ）</span><span class="y-desc">全順子+両面+非役頭</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">一盃口</span><span class="y-desc">同じ順子×2組</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">断么九（タンヤオ）</span><span class="y-desc">2〜8の数牌のみ</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">役牌（白發中・風）</span><span class="y-desc">三元/場風/自風の刻子</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">一発 / 海底 / 嶺上 / 槍槓</span><span class="y-desc">状況成立で+1飜</span><span class="y-tag t-ok">状況</span></div>
+        </div>
+      </div>
+
+      <div class="yaku-sec">
+        <div class="yaku-hd"><span>2飜</span><span>鳴くと1飜になる役に注意</span></div>
+        <div class="yaku-list">
+          <div class="yaku-row"><span class="y-name">七対子（チートイ）</span><span class="y-desc">対子7組・25符固定</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">ダブル立直</span><span class="y-desc">1巡目リーチ</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">三色同順</span><span class="y-desc">萬筒索で同じ順子</span><span class="y-tag t-kui">喰下1</span></div>
+          <div class="yaku-row"><span class="y-name">一気通貫</span><span class="y-desc">同色で123・456・789</span><span class="y-tag t-kui">喰下1</span></div>
+          <div class="yaku-row"><span class="y-name">混全帯么九(チャンタ)</span><span class="y-desc">全面子と頭に1・9・字</span><span class="y-tag t-kui">喰下1</span></div>
+          <div class="yaku-row"><span class="y-name">対々和（トイトイ）</span><span class="y-desc">4面子すべて刻子</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">三暗刻</span><span class="y-desc">暗刻3組（ロン注意）</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">三色同刻 / 三槓子</span><span class="y-desc">3色同刻 / カン3組</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">小三元</span><span class="y-desc">三元2刻+1頭(計4飜)</span><span class="y-tag t-ok">鳴OK</span></div>
+          <div class="yaku-row"><span class="y-name">混老頭</span><span class="y-desc">1・9・字のみ(計4飜)</span><span class="y-tag t-ok">鳴OK</span></div>
+        </div>
+      </div>
+
+      <div class="yaku-sec">
+        <div class="yaku-hd"><span>3飜・6飜</span><span>高打点ルート</span></div>
+        <div class="yaku-list">
+          <div class="yaku-row"><span class="y-name">二盃口（3飜）</span><span class="y-desc">一盃口×2組</span><span class="y-tag t-men">門前</span></div>
+          <div class="yaku-row"><span class="y-name">混一色（3飜）</span><span class="y-desc">数牌1色＋字牌</span><span class="y-tag t-kui">喰下2</span></div>
+          <div class="yaku-row"><span class="y-name">純チャン（3飜）</span><span class="y-desc">全面子と頭に1・9</span><span class="y-tag t-kui">喰下2</span></div>
+          <div class="yaku-row"><span class="y-name">清一色（6飜）</span><span class="y-desc">数牌1色のみ</span><span class="y-tag t-kui">喰下5</span></div>
+        </div>
+      </div>
+
+      <div class="yaku-sec">
+        <div class="yaku-hd"><span>役満</span><span>子32000 / 親48000</span></div>
+        <div class="yaku-list">
+          <div class="yaku-row"><span class="y-name">国士無双 / 四暗刻 / 九蓮宝燈</span><span class="y-desc">門前限定役満</span><span class="y-tag t-ym">門前</span></div>
+          <div class="yaku-row"><span class="y-name">大三元 / 字一色 / 緑一色 / 清老頭 / 四喜和 / 四槓子</span><span class="y-desc">鳴きOK役満</span><span class="y-tag t-ym">鳴OK</span></div>
+        </div>
+      </div>
+
+      <div class="fu-mini">
+        <b>🧮 符のミニ補足（副底20＋門前ロン10＋ツモ2）</b><br>
+        ・待ち（嵌張/辺張/単騎）<b>+2</b> ／ 役牌・自風・場風アタマ <b>+2</b><br>
+        ・明刻 <b>中張2 / 么九4</b> ／ 暗刻 <b>中張4 / 么九8</b><br>
+        ・明槓 <b>中張8 / 么九16</b> ／ 暗槓 <b>中張16 / 么九32</b>
+      </div>
+    </section>
+
+    <!-- 親指操作ドック -->
+    <nav class="dock" aria-label="操作バー">
+      <div id="ctrlBar" class="ctrl-bar">
+        <div class="seg" role="group" aria-label="子と親の切替">
+          <button id="btnChild" type="button" class="active-child" onclick="Kanpe.setRole('child')">子</button>
+          <button id="btnParent" type="button" onclick="Kanpe.setRole('parent')">親</button>
+        </div>
+        <div class="seg" role="group" aria-label="本場切替">
+          <button id="btnH0" type="button" class="active-honba" onclick="Kanpe.setHonba(0)">0本</button>
+          <button id="btnH1" type="button" onclick="Kanpe.setHonba(1)">1本</button>
+          <button id="btnH2" type="button" onclick="Kanpe.setHonba(2)">2本</button>
+          <button id="btnH3" type="button" onclick="Kanpe.setHonba(3)">3本</button>
+          <button id="btnHPlus" type="button" onclick="Kanpe.bumpHonba()">＋</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button id="tabScore" type="button" class="active" onclick="Kanpe.setTab('score')">📊 点数表</button>
+        <button id="tabYaku" type="button" onclick="Kanpe.setTab('yaku')">🀄 役一覧</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    const Kanpe = (function() {
+      let role = 'child'; // 'child' | 'parent'
+      let honba = 0;
+      let tab = 'score';
+      let wakeLock = null;
+
+      // 各セル定義: r=ロン点数(nullは不可), t=ツモ[子払,親払] または 親ツモオール数値, sub=切上前の注記, m=満貫フラグ
+      const ROWS = [
+        {
+          fu: '20符', hint: '平和ツモ',
+          child: [
+            null,
+            { r: null, t: [400, 700] },
+            { r: null, t: [700, 1300] },
+            { r: null, t: [1300, 2600] }
+          ],
+          parent: [
+            null,
+            { r: null, t: 700 },
+            { r: null, t: 1300 },
+            { r: null, t: 2600 }
+          ]
+        },
+        {
+          fu: '25符', hint: '七対子',
+          child: [
+            null,
+            { r: 1600, t: null },
+            { r: 3200, t: [800, 1600] },
+            { r: 6400, t: [1600, 3200] }
+          ],
+          parent: [
+            null,
+            { r: 2400, t: null },
+            { r: 4800, t: 1600 },
+            { r: 9600, t: 3200 }
+          ]
+        },
+        {
+          fu: '30符', hint: '鳴・ツモ',
+          child: [
+            { r: 1000, t: [300, 500] },
+            { r: 2000, t: [500, 1000] },
+            { r: 3900, t: [1000, 2000] },
+            { r: 8000, t: [2000, 4000], sub: '(7700)', m: true }
+          ],
+          parent: [
+            { r: 1500, t: 500 },
+            { r: 2900, t: 1000 },
+            { r: 5800, t: 2000 },
+            { r: 12000, t: 4000, sub: '(11600)', m: true }
+          ]
+        },
+        {
+          fu: '40符', hint: '門前ロン',
+          child: [
+            { r: 1300, t: [400, 700] },
+            { r: 2600, t: [700, 1300] },
+            { r: 5200, t: [1300, 2600] },
+            { mOnly: true }
+          ],
+          parent: [
+            { r: 2000, t: 700 },
+            { r: 3900, t: 1300 },
+            { r: 7700, t: 2600 },
+            { mOnly: true }
+          ]
+        },
+        {
+          fu: '50符', hint: '暗刻・槓',
+          child: [
+            { r: 1600, t: [400, 800] },
+            { r: 3200, t: [800, 1600] },
+            { r: 6400, t: [1600, 3200] },
+            { mOnly: true }
+          ],
+          parent: [
+            { r: 2400, t: 800 },
+            { r: 4800, t: 1600 },
+            { r: 9600, t: 3200 },
+            { mOnly: true }
+          ]
+        }
+      ];
+
+      const LIMITS = [
+        { name: '満貫', han: '5飜', cls: 'c-m', cr: 8000,  ct: [2000, 4000],  pr: 12000, pt: 4000 },
+        { name: '跳満', han: '6-7', cls: 'c-h', cr: 12000, ct: [3000, 6000],  pr: 18000, pt: 6000 },
+        { name: '倍満', han: '8-10',cls: 'c-b', cr: 16000, ct: [4000, 8000],  pr: 24000, pt: 8000 },
+        { name: '三倍', han: '11-12',cls:'c-s', cr: 24000, ct: [6000, 12000], pr: 36000, pt: 12000 },
+        { name: '役満', han: '13+', cls: 'c-y', cr: 32000, ct: [8000, 16000], pr: 48000, pt: 16000 }
+      ];
+
+      function fmtTsumo(tVal, addPerPlayer) {
+        if (tVal === null || tVal === undefined) return '';
+        if (Array.isArray(tVal)) {
+          return (tVal[0] + addPerPlayer) + '・' + (tVal[1] + addPerPlayer);
+        }
+        return (tVal + addPerPlayer) + 'オール';
+      }
+
+      function render() {
+        const isParent = role === 'parent';
+        const ronAdd = honba * 300;
+        const tsumoAdd = honba * 100;
+        const honbaCls = honba > 0 ? ' honba-on' : '';
+
+        const rolePill = document.getElementById('rolePill');
+        rolePill.textContent = isParent ? '親（ロン / オール）' : '子（ロン / ツモ）';
+        rolePill.className = 'pill-role ' + (isParent ? 'pill-parent' : 'pill-child');
+
+        const honbaPill = document.getElementById('honbaPill');
+        honbaPill.textContent = honba > 0 ? (honba + '本場 (+' + ronAdd + ' / +' + tsumoAdd + ')') : '';
+
+        const tbody = document.getElementById('scoreTbody');
+        let html = '';
+        for (let i = 0; i < ROWS.length; i++) {
+          const row = ROWS[i];
+          const cells = isParent ? row.parent : row.child;
+          html += '<tr>';
+          html += '<td class="fu-cell"><span class="fu-num">' + row.fu + '</span><span class="fu-hint">' + row.hint + '</span></td>';
+          for (let c = 0; c < cells.length; c++) {
+            const cell = cells[c];
+            if (!cell) {
+              html += '<td><span class="v-dash">—</span></td>';
+            } else if (cell.mOnly) {
+              html += '<td class="cell-mangan"><span class="tag-mangan">満貫</span></td>';
+            } else {
+              const tdCls = cell.m ? ' class="cell-mangan"' : '';
+              let inner = '';
+              if (cell.r !== null && cell.r !== undefined) {
+                inner += '<span class="v-ron' + honbaCls + '">' + (cell.r + ronAdd) + '</span>';
+              } else {
+                inner += '<span class="v-sub">ツモのみ</span>';
+              }
+              if (cell.t !== null && cell.t !== undefined) {
+                inner += '<span class="v-tsumo">' + fmtTsumo(cell.t, tsumoAdd) + '</span>';
+              }
+              if (cell.sub && honba === 0) {
+                inner += '<span class="v-sub">' + cell.sub + '</span>';
+              }
+              html += '<td' + tdCls + '>' + inner + '</td>';
+            }
+          }
+          html += '</tr>';
+        }
+        tbody.innerHTML = html;
+
+        const limitGrid = document.getElementById('limitGrid');
+        let lHtml = '';
+        for (let j = 0; j < LIMITS.length; j++) {
+          const lim = LIMITS[j];
+          const rVal = (isParent ? lim.pr : lim.cr) + ronAdd;
+          const tStr = isParent
+            ? ((lim.pt + tsumoAdd) + 'ALL')
+            : ((lim.ct[0] + tsumoAdd) + '/' + (lim.ct[1] + tsumoAdd));
+          lHtml += '<div class="limit-card ' + lim.cls + '">' +
+            '<div class="l-name">' + lim.name + '</div>' +
+            '<div class="l-han">' + lim.han + '</div>' +
+            '<div class="l-ron' + honbaCls + '">' + rVal + '</div>' +
+            '<div class="l-tsumo">' + tStr + '</div>' +
+          '</div>';
+        }
+        limitGrid.innerHTML = lHtml;
+
+        // ボタン状態更新
+        document.getElementById('btnChild').className = !isParent ? 'active-child' : '';
+        document.getElementById('btnParent').className = isParent ? 'active-parent' : '';
+        for (let h = 0; h <= 3; h++) {
+          document.getElementById('btnH' + h).className = honba === h ? 'active-honba' : '';
+        }
+        const plusBtn = document.getElementById('btnHPlus');
+        plusBtn.textContent = honba >= 4 ? (honba + '本') : '＋';
+        plusBtn.className = honba >= 4 ? 'active-honba' : '';
+      }
+
+      function setRole(r) {
+        role = r;
+        render();
+      }
+
+      function setHonba(h) {
+        honba = h;
+        render();
+      }
+
+      function bumpHonba() {
+        honba = honba >= 8 ? 0 : (honba < 4 ? 4 : honba + 1);
+        render();
+      }
+
+      function setTab(t) {
+        tab = t;
+        document.getElementById('viewScore').classList.toggle('hidden', t !== 'score');
+        document.getElementById('viewYaku').classList.toggle('hidden', t !== 'yaku');
+        document.getElementById('ctrlBar').classList.toggle('hidden', t !== 'score');
+        document.getElementById('tabScore').classList.toggle('active', t === 'score');
+        document.getElementById('tabYaku').classList.toggle('active', t === 'yaku');
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (e) {}
+      }
+
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') requestWakeLock();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js').catch(function() {});
+        });
+      }
+
+      render();
+      requestWakeLock();
+
+      return { setRole, setHonba, bumpHonba, setTab, _ROWS: ROWS, _LIMITS: LIMITS };
+    })();
+  </script>
+</body>
+</html>
