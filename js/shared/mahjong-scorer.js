@@ -553,7 +553,7 @@ const MahjongScorer = (function() {
     const totalList = yakuList.slice();
     if (ctx.doraCount > 0) totalList.push({ name: 'ドラ', han: ctx.doraCount });
     if (ctx.redDoraCount > 0) totalList.push({ name: '赤ドラ', han: ctx.redDoraCount });
-    if (ctx.extraHan > 0) totalList.push({ name: '裏ドラ・追加飜', han: ctx.extraHan });
+    if (ctx.extraHan > 0) totalList.push({ name: 'ドラ（表・裏・赤）', han: ctx.extraHan });
 
     const totalHan = yakuHan > 0
       ? Math.max(1, yakuHan + ctx.doraCount + ctx.redDoraCount + ctx.extraHan)
@@ -657,7 +657,7 @@ const MahjongScorer = (function() {
     const yakuHan = yakuList.reduce(function(sum, y) { return sum + y.han; }, 0);
     if (ctx.doraCount > 0) yakuList.push({ name: 'ドラ', han: ctx.doraCount });
     if (ctx.redDoraCount > 0) yakuList.push({ name: '赤ドラ', han: ctx.redDoraCount });
-    if (ctx.extraHan > 0) yakuList.push({ name: '裏ドラ・追加飜', han: ctx.extraHan });
+    if (ctx.extraHan > 0) yakuList.push({ name: 'ドラ（表・裏・赤）', han: ctx.extraHan });
 
     const totalHan = Math.max(1, yakuHan + ctx.doraCount + ctx.redDoraCount + ctx.extraHan);
     const pay = calculatePayments(totalHan, 25, false, ctx.isParent, ctx.isTsumo, ctx.kiriageMangan);

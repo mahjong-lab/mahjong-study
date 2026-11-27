@@ -6,6 +6,7 @@
 const CameraApp = (function() {
   const STORAGE_KEY = 'MAHJONG_GEMINI_API_KEY';
   const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL_V3';
+  const TABLE_PREFS_STORAGE_KEY = 'MAHJONG_CAMERA_TABLE_PREFS';
   const MODEL_CANDIDATES = [
     'gemini-3-flash-preview',
     'gemini-2.5-flash',
@@ -18,28 +19,21 @@ const CameraApp = (function() {
     'gemini-flash-latest'
   ];
 
+  // 34種の標準牌のみ（赤ドラは人間が「ドラ合計 ＋/−」でカウントするため除外）
   const ALL_TILES = [
-    '1m','2m','3m','4m','5m','0m','6m','7m','8m','9m',
-    '1p','2p','3p','4p','5p','0p','6p','7p','8p','9p',
-    '1s','2s','3s','4s','5s','0s','6s','7s','8s','9s',
+    '1m','2m','3m','4m','5m','6m','7m','8m','9m',
+    '1p','2p','3p','4p','5p','6p','7p','8p','9p',
+    '1s','2s','3s','4s','5s','6s','7s','8s','9s',
     '1z','2z','3z','4z','5z','6z','7z'
   ];
-
-  const TILE_JA_SHORT = {
-    '1m':'一萬','2m':'二萬','3m':'三萬','4m':'四萬','5m':'五萬','6m':'六萬','7m':'七萬','8m':'八萬','9m':'九萬','0m':'赤五萬',
-    '1p':'1筒','2p':'2筒','3p':'3筒','4p':'4筒','5p':'5筒','6p':'6筒','7p':'7筒','8p':'8筒','9p':'9筒','0p':'赤5筒',
-    '1s':'1索','2s':'2索','3s':'3索','4s':'4索','5s':'5索','6s':'6索','7s':'7索','8s':'8索','9s':'9索','0s':'赤5索',
-    '1z':'東','2z':'南','3z':'西','4z':'北','5z':'白','6z':'發','7z':'中'
-  };
 
   const SAMPLE_RESULT = {
     isValidAgari: true,
     handTiles: ['3m','4m','5p','6p','7p','2s','3s','4s','6s','7s','8s','8p','8p'],
     winTile: '5m',
     melds: [],
-    doraIndicator: '4m',
-    isRiichi: true,
-    advice: '牌やドラ・場風・自風・リーチをタップすると、内蔵エンジンが即座に役・符・点数を再計算します✨'
+    doraIndicator: null,
+    advice: '牌タップで修正・アガリ牌入替、ドラ（表・裏・赤）と鳴きはボタンで即再計算できます✨'
   };
 
   const LOCATE_PROMPT = [
@@ -50,21 +44,14 @@ const CameraApp = (function() {
 
   const SCAN_PROMPT = [
     'あなたは麻雀牌の超高精度視覚認識エキスパートです。',
-    '提供された画像から「自分の手牌・アガリ牌・鳴き牌」だけを1牌ずつ極めて正確に読み取り、JSONのみを返してください。',
-    '※ドラはアプリ側で手動入力するため、doraIndicator は必ず null にしてください。',
+    '提供された画像に写っている「自分の手牌（＋独立したアガリ牌）」を左から右へ1枚ずつ読み取り、JSONのみを返してください。',
+    '※ドラ・赤ドラ・鳴き・リーチはすべてアプリ側で人間が入力するため推測不要です。34種の牌種判定だけに100%集中してください。',
     '',
-    '【牌コード仕様】',
-    '- 萬子: 1m〜9m（赤五萬のみ 0m）',
-    '- 筒子: 1p〜9p（赤五筒のみ 0p）',
-    '- 索子: 1s〜9s（赤五索のみ 0s）',
+    '【牌コード仕様（全34種のみ・0m/0p/0sは絶対に使わないこと）】',
+    '- 萬子: 1m〜9m（赤五萬もすべて 5m）',
+    '- 筒子: 1p〜9p（赤五筒もすべて 5p）',
+    '- 索子: 1s〜9s（赤五索もすべて 5s）',
     '- 字牌: 1z(東), 2z(南), 3z(西), 4z(北), 5z(白), 6z(發), 7z(中)',
-    '',
-    '【超重要：赤ドラ（0m / 0p / 0s）の厳格判定ルール（誤認厳禁！）】',
-    '通常の5（5m / 5p / 5s）にも絵柄の一部に赤色が含まれるため、赤色があるだけで赤ドラと誤認してはいけません！',
-    '- 索子（5s vs 0s）：四隅4本が緑または黒で、中央の1本だけが赤い牌は【通常の 5s】です！5本【すべて】が真っ赤な牌（緑・黒が1本もない）だけ "0s" にすること。',
-    '- 筒子（5p vs 0p）：黒・青・緑の丸が1個でも混ざっていれば【通常の 5p】です！5個の丸【すべて】が真っ赤な牌だけ "0p" にすること。',
-    '- 萬子（5m vs 0m）：上の「五/伍」が黒で下の「萬」が赤い牌は【通常の 5m】です！上の「五/伍」まで【すべて】真っ赤な牌だけ "0m" にすること。',
-    '- 迷った場合の鉄則：絵柄全体が真っ赤であると100%確信できない限り、必ず通常の "5m" / "5p" / "5s" にすること。',
     '',
     '【超重要：ピンズ・ソーズの数え方ルール】',
     '1. 筒子（ピンズ）は丸(●)の個数を1個ずつ数えること：',
@@ -74,25 +61,20 @@ const CameraApp = (function() {
     '   - 7p: 上段斜め3個+下段4個(2x2)=計7個 / 8p: 2列x4段=8個 / 9p: 3列x3段=9個',
     '2. 索子（ソーズ）は竹棒の本数と配列を数えること：',
     '   - 1s: 鳥(孔雀) / 2s: 縦2本 / 3s: 上1本+下2本=3本 / 4s: 2x2=4本',
-    '   - 5s: 四隅4本(緑/黒)+中央に赤い縦棒1本=5本（赤ドラ0sではない！）',
-    '   - 6s: 上3本+下3本=6本(赤なし) / 7s: 最上段中央に赤い1本+下に3本x2段=7本',
-    '   - 8s: 上下にM字・W字の斜め接続=8本 / 9s: 3本x3段=9本(中央列が赤)',
+    '   - 5s: 四隅4本+中央1本=5本 / 6s: 上3本+下3本=6本',
+    '   - 7s: 最上段中央1本+下に3本x2段=7本 / 8s: 上下にM字・W字の斜め接続=8本 / 9s: 3本x3段=9本',
     '3. 枚数捏造の厳禁：',
     '   - 左から右へ1枚ずつ確認し、実際に写っている牌だけを数えてください。',
-    '   - 13枚しか写っていない場合（テンパイ手など）は絶対に14枚目を捏造せず handTiles に13枚、winTile は null にしてください。',
-    '   - 独立したアガリ牌が離れて置かれている場合や14枚写っている場合のみ、アガリ牌1枚を winTile、残り13枚を handTiles にしてください。',
-    '4. リーチ判定：河（捨て牌）に横向き牌やリーチ棒が明確に写っている場合のみ isRiichi を true、写っていなければ null にしてください。',
+    '   - 13枚しか写っていない場合（テンパイ手など）は14枚目を捏造せず handTiles に13枚、winTile は null にしてください。',
+    '   - 鳴き等で手牌が少ない場合（10枚・7枚・4枚など）も写っている枚数だけを正確に返してください（右端に離れたアガリ牌があれば winTile に1枚、残りを handTiles へ）。',
     '',
     '【出力JSON形式】',
-    '必ず tileAudit に左から右へ1枚ずつの視覚確認メモ（5の牌は「通常5s(緑4+赤1)」か「全赤0s」かも明記）を書いてから handTiles を確定してください：',
+    '必ず tileAudit に左から右へ1枚ずつの視覚確認メモを書いてから handTiles を確定してください：',
     '{',
     '  "isValidAgari": true,',
-    '  "tileAudit": ["1:斜め3丸=3p", "2:上2下4丸=6p", "3:緑4+赤1=5s"],',
+    '  "tileAudit": ["1:斜め3丸=3p", "2:上2下4丸=6p", "3:5本棒=5s"],',
     '  "handTiles": ["3p", "6p", "5s"],',
-    '  "winTile": null,',
-    '  "melds": [],',
-    '  "doraIndicator": null,',
-    '  "isRiichi": null',
+    '  "winTile": null',
     '}',
     '※手牌が全く読み取れない場合のみ: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。ガイド枠に手牌が大きく収まるように撮り直してください。"}'
   ].join('\n');
@@ -489,6 +471,11 @@ const CameraApp = (function() {
     }
   }
 
+  function stripRedCode(code) {
+    if (!code || typeof code !== 'string') return code;
+    return code.charAt(0) === '0' ? ('5' + code.charAt(1)) : code;
+  }
+
   function sortHandTiles(tiles) {
     if (!Array.isArray(tiles)) return [];
     const suitRank = { m: 0, p: 1, s: 2, z: 3 };
@@ -509,10 +496,10 @@ const CameraApp = (function() {
     if (raw._normalized) return raw;
 
     const copy = JSON.parse(JSON.stringify(raw));
-    const tiles = Array.isArray(copy.handTiles) ? copy.handTiles.slice() : [];
+    const tiles = Array.isArray(copy.handTiles) ? copy.handTiles.map(stripRedCode) : [];
     const melds = Array.isArray(copy.melds) ? copy.melds.slice() : [];
     const expectedHandLen = Math.max(1, 13 - melds.length * 3);
-    let winTile = copy.winTile || null;
+    let winTile = copy.winTile ? stripRedCode(copy.winTile) : null;
 
     if (tiles.length >= expectedHandLen + 1) {
       if (winTile) {
@@ -529,7 +516,7 @@ const CameraApp = (function() {
     copy.handTiles = sortHandTiles(tiles);
     copy.winTile = winTile || null;
     copy.melds = melds;
-    if (copy.doraIndicator === undefined) copy.doraIndicator = null;
+    copy.doraIndicator = null;
     copy._normalized = true;
     return copy;
   }
@@ -883,11 +870,12 @@ const CameraApp = (function() {
         document.getElementById('previewArea').classList.remove('hidden');
         return;
       }
-      // ドラは手動入力前提のためAIの背景推測値はクリア
+      // ドラ・鳴きは人間が手動入力するためAI推測値はクリア
       parsed.doraIndicator = null;
+      parsed.melds = [];
       const totalSec = ((Date.now() - totalStart) / 1000).toFixed(1);
       const modeTag = mainIsGuideCropped ? 'ガイド枠切り抜き' : (handCropBase64 ? '手牌自動ズーム' : '高解像度');
-      parsed.advice = '🎯 ' + totalSec + '秒（' + (res.model || 'Gemini') + '・' + modeTag + '）｜ドラは上の「＋/−」で追加、牌タップで即修正できます';
+      parsed.advice = '🎯 ' + totalSec + '秒（' + (res.model || 'Gemini') + '・' + modeTag + '）｜ドラ合計(表・裏・赤)と鳴きはボタンで追加、牌タップで修正・アガリ牌入替できます';
       if (typeof gtag === 'function') {
         gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: Date.now() - totalStart, guide_crop: mainIsGuideCropped, auto_zoom: Boolean(handCropBase64) });
       }
@@ -945,27 +933,59 @@ const CameraApp = (function() {
     return null;
   }
 
-  function toggleMeldRedTile(mIdx, tIdx) {
-    if (!currentScanData || !Array.isArray(currentScanData.melds)) return;
-    const raw = currentScanData.melds[mIdx];
-    const meta = inferMeldMeta(raw);
-    const tile = meta.tiles[tIdx];
-    if (!tile || tile.length < 2) return;
-    const num = tile.charAt(0);
-    const suit = tile.charAt(1);
-    if ((num !== '5' && num !== '0') || suit === 'z') return;
+  function saveTablePrefs() {
+    try {
+      localStorage.setItem(TABLE_PREFS_STORAGE_KEY, JSON.stringify({
+        bakaze: currentBakaze,
+        jikaze: currentJikaze,
+        player: activePlayer,
+        kiriageMangan: isKiriageMangan
+      }));
+    } catch (e) {}
+  }
 
-    const nextTiles = meta.tiles.slice();
-    if (num === '5') {
-      // 同スーツの赤5は1枚だけなので、同一鳴き内の他の赤5は通常5に戻してから切替
-      for (let i = 0; i < nextTiles.length; i++) {
-        if (nextTiles[i] === '0' + suit) nextTiles[i] = '5' + suit;
-      }
-      nextTiles[tIdx] = '0' + suit;
-    } else {
-      nextTiles[tIdx] = '5' + suit;
+  function applyTablePrefsUI() {
+    const bTon = document.getElementById('btnBakazeTon');
+    const bNan = document.getElementById('btnBakazeNan');
+    if (bTon && bNan) {
+      bTon.className = currentBakaze === '1z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+      bNan.className = currentBakaze === '2z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
     }
-    currentScanData.melds[mIdx] = { type: meta.type, tiles: nextTiles };
+    updateJikazeButtonsUI(currentJikaze);
+    const tChild = document.getElementById('tabChild');
+    const tParent = document.getElementById('tabParent');
+    if (tChild && tParent) {
+      tChild.className = activePlayer === 'child' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+      tParent.className = activePlayer === 'parent' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    }
+  }
+
+  function loadTablePrefs() {
+    try {
+      const raw = localStorage.getItem(TABLE_PREFS_STORAGE_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p.bakaze === '1z' || p.bakaze === '2z') currentBakaze = p.bakaze;
+      if (['1z', '2z', '3z', '4z'].includes(p.jikaze)) currentJikaze = p.jikaze;
+      if (p.player === 'parent' || p.player === 'child') activePlayer = p.player;
+      if (typeof p.kiriageMangan === 'boolean') isKiriageMangan = p.kiriageMangan;
+    } catch (e) {}
+    applyTablePrefsUI();
+  }
+
+  function swapWithWinTile() {
+    if (!currentScanData || pickerTarget !== 'hand') return;
+    if (pickerIndex < 0 || pickerIndex >= currentScanData.handTiles.length) return;
+    const chosen = currentScanData.handTiles[pickerIndex];
+    if (currentScanData.winTile) {
+      currentScanData.handTiles[pickerIndex] = currentScanData.winTile;
+      currentScanData.winTile = chosen;
+    } else {
+      currentScanData.handTiles.splice(pickerIndex, 1);
+      currentScanData.winTile = chosen;
+    }
+    currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
+    closePicker();
     recalculateAndRender();
   }
 
@@ -1081,6 +1101,12 @@ const CameraApp = (function() {
   function renderResult(data, shouldScroll) {
     currentScanData = normalizeScanData(data);
     extraHanCount = 0;
+    honbaCount = 0;
+    kyotakuCount = 0;
+    const hDisp = document.getElementById('honbaDisplay');
+    const kDisp = document.getElementById('kyotakuDisplay');
+    if (hDisp) hDisp.textContent = '0';
+    if (kDisp) kDisp.textContent = '0';
     isDoubleRiichiActive = false;
     isIppatsuActive = false;
     isHaiteiActive = false;
@@ -1091,6 +1117,7 @@ const CameraApp = (function() {
     } else {
       isRiichiActive = !hasOpenMelds(currentScanData.melds);
     }
+    applyTablePrefsUI();
     document.getElementById('resultCard').classList.remove('hidden');
     recalculateAndRender();
     if (shouldScroll) {
@@ -1212,14 +1239,8 @@ const CameraApp = (function() {
         tag.className = 'text-[9px] font-bold px-1 py-0.5 rounded ' + (meta.type === 'ankan' ? 'bg-indigo-800 text-indigo-100' : 'bg-emerald-800 text-emerald-100');
         tag.textContent = meta.label;
         mDiv.appendChild(tag);
-        meta.tiles.forEach(function(mTile, tIdx) {
+        meta.tiles.forEach(function(mTile) {
           const mSpan = document.createElement('span');
-          const isFiveToggleable = mTile && (mTile.charAt(0) === '5' || mTile.charAt(0) === '0') && mTile.charAt(1) !== 'z';
-          if (isFiveToggleable) {
-            mSpan.className = 'cursor-pointer hover:scale-110 active:scale-95 transition inline-block';
-            mSpan.title = 'タップで赤5 / 通常5を切替';
-            mSpan.onclick = function() { toggleMeldRedTile(mIdx, tIdx); };
-          }
           mSpan.innerHTML = renderTile(mTile, '', 'mj-tile-xs');
           mDiv.appendChild(mSpan);
         });
@@ -1239,19 +1260,6 @@ const CameraApp = (function() {
     const manualDoraEl = document.getElementById('manualDoraCountDisplay');
     if (manualDoraEl) {
       manualDoraEl.textContent = extraHanCount + '枚';
-    }
-
-    const doraSlot = document.getElementById('doraIndicatorSlot');
-    const doraLabel = document.getElementById('doraTargetLabel');
-    if (doraSlot && doraLabel) {
-      if (currentScanData.doraIndicator) {
-        const nextDora = MahjongScorer.getNextDora(currentScanData.doraIndicator);
-        doraSlot.innerHTML = renderTile(currentScanData.doraIndicator, '', 'mj-tile-xs');
-        doraLabel.textContent = '→' + (TILE_JA_SHORT[nextDora] || nextDora) + '(' + (calc.doraCount || 0) + ')';
-      } else {
-        doraSlot.innerHTML = '<span class="text-[10px] text-emerald-200">＋選択</span>';
-        doraLabel.textContent = '';
-      }
     }
 
     const warnBox = document.getElementById('handWarningBanner');
@@ -1410,6 +1418,7 @@ const CameraApp = (function() {
 
   function toggleKiriageMangan() {
     isKiriageMangan = !isKiriageMangan;
+    saveTablePrefs();
     recalculateAndRender();
   }
 
@@ -1427,8 +1436,8 @@ const CameraApp = (function() {
 
   function setBakaze(z) {
     currentBakaze = z;
-    document.getElementById('btnBakazeTon').className = z === '1z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
-    document.getElementById('btnBakazeNan').className = z === '2z' ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-2 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+    saveTablePrefs();
+    applyTablePrefsUI();
     recalculateAndRender();
   }
 
@@ -1436,30 +1445,28 @@ const CameraApp = (function() {
     const ids = ['btnJikazeTon', 'btnJikazeNan', 'btnJikazeSha', 'btnJikazePei'];
     const zCodes = ['1z', '2z', '3z', '4z'];
     ids.forEach(function(id, idx) {
-      document.getElementById(id).className = zCodes[idx] === z ? 'px-1.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
+      const el = document.getElementById(id);
+      if (el) el.className = zCodes[idx] === z ? 'px-1.5 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer' : 'px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer';
     });
   }
 
   function setJikaze(z) {
     currentJikaze = z;
-    updateJikazeButtonsUI(z);
     activePlayer = (z === '1z') ? 'parent' : 'child';
-    document.getElementById('tabChild').className = activePlayer === 'child' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
-    document.getElementById('tabParent').className = activePlayer === 'parent' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    saveTablePrefs();
+    applyTablePrefsUI();
     recalculateAndRender();
   }
 
   function setPlayerType(p) {
     activePlayer = p;
-    document.getElementById('tabChild').className = p === 'child' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
-    document.getElementById('tabParent').className = p === 'parent' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
     if (p === 'parent' && currentJikaze !== '1z') {
       currentJikaze = '1z';
-      updateJikazeButtonsUI('1z');
     } else if (p === 'child' && currentJikaze === '1z') {
       currentJikaze = '2z';
-      updateJikazeButtonsUI('2z');
     }
+    saveTablePrefs();
+    applyTablePrefsUI();
     recalculateAndRender();
   }
 
@@ -1477,11 +1484,10 @@ const CameraApp = (function() {
     pickerIndex = idx;
     const titleEl = document.getElementById('pickerModalTitle');
     const hintEl = document.getElementById('pickerSubHint');
-    const clearBtn = document.getElementById('btnClearDora');
+    const winSwapBtn = document.getElementById('btnMakeWinTile');
     const delBtn = document.getElementById('btnDeleteHandTile');
 
     const titleMap = {
-      dora: 'ドラ表示牌を選択してください',
       win: 'アガリ牌を選択してください',
       hand: '正しい牌を選択してください',
       'hand-add': '追加する手牌を選択してください',
@@ -1493,16 +1499,23 @@ const CameraApp = (function() {
     if (titleEl) titleEl.textContent = titleMap[target] || '牌を選択してください';
     if (hintEl) {
       if (target === 'meld-chi') {
-        hintEl.textContent = '順子のいちばん小さい数牌（1〜7）を1枚タップしてください。赤5を含む場合はドラ(表・裏)を＋1してください。';
+        hintEl.textContent = '順子のいちばん小さい数牌（1〜7）を1枚タップしてください。赤ドラがある場合は「ドラ合計」を＋1してください。';
         hintEl.classList.remove('hidden');
       } else if (target === 'meld-pon' || target === 'meld-minkan' || target === 'meld-ankan') {
-        hintEl.textContent = '赤5を含む場合は赤5牌（赤五萬/赤5筒/赤5索）を選ぶと自動で赤1枚入りになります。';
+        hintEl.textContent = '赤ドラを含む場合も通常の5を選び、「ドラ合計（表・裏・赤）」で＋1してください。';
         hintEl.classList.remove('hidden');
       } else {
         hintEl.classList.add('hidden');
       }
     }
-    if (clearBtn) clearBtn.classList.toggle('hidden', target !== 'dora');
+    if (winSwapBtn) {
+      winSwapBtn.classList.toggle('hidden', target !== 'hand');
+      if (target === 'hand') {
+        winSwapBtn.textContent = (currentScanData && currentScanData.winTile)
+          ? '🎯 この牌をアガリ牌と入れ替える'
+          : '🎯 この牌をアガリ牌にセットする';
+      }
+    }
     if (delBtn) delBtn.classList.toggle('hidden', !(target === 'hand' && currentScanData && currentScanData.handTiles.length > 1));
 
     const candidates = (target === 'meld-chi')
@@ -1524,8 +1537,6 @@ const CameraApp = (function() {
         if (!currentScanData) return;
         if (pickerTarget === 'win') {
           currentScanData.winTile = code;
-        } else if (pickerTarget === 'dora') {
-          currentScanData.doraIndicator = code;
         } else if (pickerTarget === 'hand-add') {
           currentScanData.handTiles.push(code);
           currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
@@ -1536,12 +1547,9 @@ const CameraApp = (function() {
             if (!Array.isArray(currentScanData.melds)) currentScanData.melds = [];
             if (currentScanData.melds.length < 4) {
               currentScanData.melds.push(meldObj);
-              // 鳴き追加で手牌が上限（13 - 鳴き数×3）を超えた分を自動調整（一致牌優先→末尾）
               const maxHand = Math.max(1, 13 - currentScanData.melds.length * 3);
-              const normOf = function(t) { return (t && t.charAt(0) === '0') ? ('5' + t.charAt(1)) : t; };
               for (let mi = 0; mi < meldObj.tiles.length && currentScanData.handTiles.length > maxHand; mi++) {
-                const targetNorm = normOf(meldObj.tiles[mi]);
-                const foundIdx = currentScanData.handTiles.findIndex(function(ht) { return normOf(ht) === targetNorm; });
+                const foundIdx = currentScanData.handTiles.indexOf(meldObj.tiles[mi]);
                 if (foundIdx !== -1) currentScanData.handTiles.splice(foundIdx, 1);
               }
               while (currentScanData.handTiles.length > maxHand) {
@@ -1562,18 +1570,13 @@ const CameraApp = (function() {
     document.getElementById('pickerModal').classList.remove('hidden');
   }
 
-  function clearDoraIndicator() {
-    if (currentScanData) currentScanData.doraIndicator = null;
-    closePicker();
-    recalculateAndRender();
-  }
-
   function closePicker() {
     document.getElementById('pickerModal').classList.add('hidden');
   }
 
   function init() {
     updateApiKeyStatusUI();
+    loadTablePrefs();
     const mainInput = document.getElementById('mainCameraInput');
     const galleryInput = document.getElementById('galleryInput');
     if (mainInput) {
@@ -1615,15 +1618,14 @@ const CameraApp = (function() {
     setJikaze,
     setRiichi,
     toggleSituationYaku,
-    toggleMeldRedTile,
     toggleKiriageMangan,
     changeExtraHan,
     changeHonba,
     changeKyotaku,
     openPicker,
+    swapWithWinTile,
     removeMeld,
     deleteEditingHandTile,
-    clearDoraIndicator,
     closePicker
   };
 })();

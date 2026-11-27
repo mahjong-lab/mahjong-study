@@ -129,8 +129,8 @@
           </div>
           <h2 class="text-base sm:text-lg font-bold text-white">手牌だけを枠いっぱいに撮影してください</h2>
           <p class="text-xs text-slate-400 leading-relaxed">
-            ガイド枠に手牌14枚を収めて撮るだけで自動切り出し＆高精度認識！<br>
-            ドラ（表・裏）は結果画面の「＋/−」で1タップ手入力できます✨
+            ガイド枠に手牌を収めて撮るだけで34種を高速・高精度認識！<br>
+            ドラ（表・裏・赤）と鳴きは結果画面で1〜2タップ入力できます✨
           </p>
         </div>
 
@@ -231,23 +231,17 @@
           </div>
         </div>
 
-        <!-- 手動ドラ入力バー（＋/− で表ドラ・裏ドラを即加算 ＆ 表示牌指定も可） -->
+        <!-- 手動ドラ合計入力バー（表ドラ・裏ドラ・赤ドラを1本に統一） -->
         <div class="flex items-center justify-between gap-2 pt-2.5 mt-2 border-t border-emerald-800/60 text-xs flex-wrap">
           <div class="flex items-center gap-2">
-            <span class="text-amber-300 font-bold text-[11px]">🎴 ドラ(表・裏):</span>
-            <div class="inline-flex items-center gap-1.5 bg-emerald-900/90 px-2 py-1 rounded-lg border border-emerald-600/70">
+            <span class="text-amber-300 font-bold text-[11px]">🎴 ドラ合計（表・裏・赤）:</span>
+            <div class="inline-flex items-center gap-2 bg-emerald-900/90 px-2.5 py-1 rounded-lg border border-emerald-600/70">
               <button type="button" onclick="CameraApp.changeExtraHan(-1)" class="w-6 h-6 rounded bg-emerald-800 hover:bg-emerald-700 text-white font-black flex items-center justify-center cursor-pointer active:scale-95">-</button>
-              <span id="manualDoraCountDisplay" class="font-mono font-black text-amber-300 text-sm min-w-[24px] text-center">0枚</span>
+              <span id="manualDoraCountDisplay" class="font-mono font-black text-amber-300 text-sm min-w-[28px] text-center">0枚</span>
               <button type="button" onclick="CameraApp.changeExtraHan(1)" class="w-6 h-6 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center justify-center cursor-pointer active:scale-95">+</button>
             </div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-emerald-300/80 text-[10px]">表示牌:</span>
-            <button type="button" onclick="CameraApp.openPicker('dora', -1)" class="inline-flex items-center gap-1 bg-emerald-900/80 hover:bg-emerald-800 px-2 py-1 rounded-lg border border-emerald-700/70 transition cursor-pointer active:scale-95" title="ドラ表示牌から自動計算する場合のみ選択">
-              <span id="doraIndicatorSlot" class="inline-flex items-center"></span>
-              <span id="doraTargetLabel" class="text-[10px] font-bold text-amber-300"></span>
-            </button>
-          </div>
+          <span class="text-[10px] text-emerald-300/80">牌タップで修正・アガリ牌入替 ⚡</span>
         </div>
       </div>
 
@@ -392,12 +386,14 @@
       </div>
       <div id="pickerSubHint" class="hidden text-[11px] text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-lg px-2.5 py-1.5 leading-snug"></div>
       <div id="pickerGrid" class="grid grid-cols-9 gap-1 max-h-64 overflow-y-auto p-1 bg-slate-900 rounded-xl"></div>
-      <button type="button" id="btnDeleteHandTile" onclick="CameraApp.deleteEditingHandTile()" class="hidden w-full bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
-        🗑️ この手牌を1枚削除する
-      </button>
-      <button type="button" id="btnClearDora" onclick="CameraApp.clearDoraIndicator()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
-        ドラ表示牌をなしにする
-      </button>
+      <div class="space-y-2">
+        <button type="button" id="btnMakeWinTile" onclick="CameraApp.swapWithWinTile()" class="hidden w-full bg-teal-600 hover:bg-teal-500 text-white font-bold py-2 rounded-xl text-xs transition cursor-pointer">
+          🎯 この牌をアガリ牌と入れ替える
+        </button>
+        <button type="button" id="btnDeleteHandTile" onclick="CameraApp.deleteEditingHandTile()" class="hidden w-full bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
+          🗑️ この手牌を1枚削除する
+        </button>
+      </div>
     </div>
   </div>
 
@@ -494,7 +490,7 @@
         </div>
 
         <div class="mt-2.5 text-[11px] text-slate-200 bg-black/65 px-3 py-1 rounded-full">
-          ※枠の中だけ自動切り抜き送信（ドラは結果画面で＋/−入力）
+          ※枠内だけ自動切り抜き送信（ドラ・鳴きは結果画面で手入力）
         </div>
       </div>
     </div>
@@ -508,9 +504,9 @@
   </div>
 
   <!-- 共通モジュール -->
-  <script src="./js/shared/tile-renderer.js?v=20261128_v26"></script>
-  <script src="./js/shared/mahjong-scorer.js?v=20261128_v26"></script>
-  <script src="./js/camera-app.js?v=20261128_v26"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261128_v27"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261128_v27"></script>
+  <script src="./js/camera-app.js?v=20261128_v27"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>
