@@ -5,13 +5,17 @@
  */
 const CameraApp = (function() {
   const STORAGE_KEY = 'MAHJONG_GEMINI_API_KEY';
-  const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL';
+  const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL_V2';
   const MODEL_CANDIDATES = [
-    'gemini-flash-latest',
-    'gemini-3.8-flash',
-    'gemini-3.6-flash',
+    'gemini-2.5-pro',
     'gemini-3-flash-preview',
-    'gemini-2.5-flash'
+    'gemini-2.5-flash',
+    'gemini-flash-latest'
+  ];
+  const LOCATE_MODEL_CANDIDATES = [
+    'gemini-3-flash-preview',
+    'gemini-2.5-flash',
+    'gemini-flash-latest'
   ];
 
   const ALL_TILES = [
@@ -38,15 +42,57 @@ const CameraApp = (function() {
     advice: '牌やドラ・場風・自風・リーチをタップすると、内蔵エンジンが即座に役・符・点数を再計算します✨'
   };
 
+  const LOCATE_PROMPT = [
+    '麻雀卓上の写真から「自分の手牌（横一列に並んだ牌＋独立アガリ牌）」と「ドラ表示牌（めくれている王牌の牌）」の領域を検出し、0〜1000正規化座標 [ymin, xmin, ymax, xmax] のJSONのみを返してください。',
+    '形式: {"handBox":[ymin,xmin,ymax,xmax],"doraBox":[ymin,xmin,ymax,xmax]}',
+    '※doraBoxが見つからなければ null。handBoxは手牌全体が余裕をもって収まる矩形にしてください。'
+  ].join('\n');
+
   const SCAN_PROMPT = [
-    '麻雀卓上の写真から牌を読み取り、以下のJSONのみを返してください。',
-    '牌コード: 1m-9m(赤5萬=0m), 1p-9p(赤5筒=0p), 1s-9s(赤5索=0s), 1z東/2z南/3z西/4z北/5z白/6z發/7z中',
-    '形式: {"isValidAgari":true,"handTiles":["3m","4m",...],"winTile":"5m","melds":[],"doraIndicator":"4m","isRiichi":false}',
-    'ルール: handTilesはアガリ牌と鳴き牌を除いた手牌(門前13枚)、winTileは独立したアガリ牌1枚、meldsは鳴きブロック配列(なければ[])、doraIndicatorはドラ表示牌(不明ならnull)、isRiichiはリーチ棒か横向き捨て牌がある場合のみtrue。',
-    '読取不能時: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。もう少し近くから撮り直してください。"}'
+    'あなたは麻雀牌の超高精度視覚認識エキスパートです。',
+    '提供された画像（1枚目:卓全体、2枚目以降:手牌・ドラの拡大ズーム画像）から、自分の手牌・アガリ牌・鳴き牌・ドラ表示牌を1牌ずつ極めて正確に読み取り、JSONのみを返してください。',
+    '',
+    '【牌コード仕様】',
+    '- 萬子: 1m〜9m（赤五萬は 0m）',
+    '- 筒子: 1p〜9p（赤五筒は 0p）',
+    '- 索子: 1s〜9s（赤五索は 0s）',
+    '- 字牌: 1z(東), 2z(南), 3z(西), 4z(北), 5z(白), 6z(發), 7z(中)',
+    '',
+    '【超重要：誤認識しやすい牌の数え方ルール】',
+    '1. 筒子（ピンズ）は必ず丸(●)の個数を1個ずつ数えること：',
+    '   - 2p: 縦に丸2個 / 3p: 斜め対角線に丸3個（2pと混同厳禁）',
+    '   - 4p: 四隅に丸4個(2x2) / 5p: 四隅4個+中央1個=5個',
+    '   - 6p: 上段2個+下段4個(2x2)=計6個（4pと混同厳禁！上の2個を必ず確認）',
+    '   - 7p: 上段斜め3個+下段4個(2x2)=計7個 / 8p: 2列x4段=8個 / 9p: 3列x3段=9個',
+    '2. 索子（ソーズ）は必ず竹棒の本数と配列を数えること：',
+    '   - 1s: 鳥(孔雀) / 2s: 縦2本 / 3s: 上1本+下2本=3本 / 4s: 2x2=4本',
+    '   - 5s: 四隅4本+中央に赤い縦棒1本=5本 / 6s: 上3本+下3本=6本(赤なし)',
+    '   - 7s: 最上段中央に赤い1本+下に3本x2段=7本 / 8s: 上下にM字・W字の斜め接続=8本',
+    '   - 9s: 3本x3段=9本(中央列が赤)',
+    '3. 枚数捏造の厳禁：',
+    '   - 手牌の拡大画像を左から右へ1枚ずつ確認し、実際に写っている牌だけを数えてください。',
+    '   - 13枚しか写っていない場合（テンパイ手など）は、絶対に14枚目を捏造せず handTiles に13枚、winTile は null にしてください。',
+    '   - 独立したアガリ牌が離れて置かれている場合や14枚写っている場合のみ、アガリ牌1枚を winTile、残り13枚を handTiles にしてください。',
+    '4. ドラ表示牌とリーチ：',
+    '   - 卓上（王牌・山の上や横）に表向きでめくられている牌があれば doraIndicator に設定（捨て牌の河と混同しないこと）。',
+    '   - 河（捨て牌）に横向きに切られた牌やリーチ棒があれば isRiichi を true にしてください。',
+    '',
+    '【出力JSON形式】',
+    '必ず tileAudit に左から右へ1枚ずつの視覚確認メモを書いてから handTiles を確定してください：',
+    '{',
+    '  "isValidAgari": true,',
+    '  "tileAudit": ["1:斜め3丸=3p", "2:斜め3丸=3p", "3:上2下4丸=6p"],',
+    '  "handTiles": ["3p", "3p", "6p"],',
+    '  "winTile": null,',
+    '  "melds": [],',
+    '  "doraIndicator": "5m",',
+    '  "isRiichi": true',
+    '}',
+    '※手牌が全く読み取れない場合のみ: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。もう少し近くから撮り直してください。"}'
   ].join('\n');
 
   let mainBase64 = null;
+  let mainRawImg = null;
   let doraBase64 = null;
   let currentScanData = null;
   let activePlayer = 'child';
@@ -216,48 +262,77 @@ const CameraApp = (function() {
     }
   }
 
-  async function callGemini(apiKey, payload) {
+  async function callGemini(apiKey, payload, options) {
+    const opts = options || {};
+    const mode = opts.mode || 'accurate'; // 'accurate' | 'fast'
+    const timeoutMs = opts.timeoutMs || (mode === 'fast' ? 12000 : 45000);
     const errors = [];
     const tried = new Set();
 
     const tryList = [];
-    try {
-      const cachedModel = (localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY) || '').trim();
-      if (cachedModel) tryList.push(cachedModel);
-    } catch (e) {}
-    MODEL_CANDIDATES.forEach(function(m) {
-      if (!tryList.includes(m)) tryList.push(m);
-    });
+    if (Array.isArray(opts.models) && opts.models.length > 0) {
+      opts.models.forEach(function(m) {
+        if (!tryList.includes(m)) tryList.push(m);
+      });
+    } else {
+      try {
+        const cachedModel = (localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY) || '').trim();
+        if (cachedModel) tryList.push(cachedModel);
+      } catch (e) {}
+      MODEL_CANDIDATES.forEach(function(m) {
+        if (!tryList.includes(m)) tryList.push(m);
+      });
+    }
 
-    function buildPayloadForModel(basePayload, model, disableThinking) {
+    function buildPayloadForModel(basePayload, model, flags) {
+      const f = flags || {};
       const cloned = Object.assign({}, basePayload);
       const genCfg = Object.assign({}, basePayload.generationConfig || {});
-      if (!disableThinking) {
-        const lower = String(model || '').toLowerCase();
-        if (lower.includes('2.5')) {
-          genCfg.thinkingConfig = { thinkingBudget: 0 };
-        } else if (lower.includes('3.') || lower.includes('3-') || lower.includes('4.') || lower.includes('4-') || lower.includes('latest')) {
-          genCfg.thinkingConfig = { thinkingLevel: 'minimal' };
+      const lower = String(model || '').toLowerCase();
+
+      if (!f.disableThinking) {
+        if (mode === 'fast') {
+          if (lower.includes('2.5')) {
+            genCfg.thinkingConfig = { thinkingBudget: 0 };
+          } else if (lower.includes('3.') || lower.includes('3-') || lower.includes('4.') || lower.includes('4-') || lower.includes('latest')) {
+            genCfg.thinkingConfig = { thinkingLevel: 'minimal' };
+          }
+        } else {
+          // 精度最優先モード: 十分な思考を許可して丸・棒の数を正確に数えさせる
+          if (lower.includes('2.5')) {
+            genCfg.thinkingConfig = { thinkingBudget: 4096 };
+          } else if (lower.includes('3.') || lower.includes('3-') || lower.includes('4.') || lower.includes('4-') || lower.includes('latest')) {
+            genCfg.thinkingConfig = { thinkingLevel: 'high' };
+          }
         }
       } else {
         delete genCfg.thinkingConfig;
       }
+
+      if (!f.disableMediaRes && opts.mediaResolution) {
+        genCfg.mediaResolution = opts.mediaResolution;
+      } else if (f.disableMediaRes) {
+        delete genCfg.mediaResolution;
+      }
+
       if (Object.keys(genCfg).length > 0) {
         cloned.generationConfig = genCfg;
       }
       return cloned;
     }
 
-    async function tryModel(model, disableThinking) {
-      if (!disableThinking) {
+    async function tryModel(model, flags) {
+      const f = flags || {};
+      const isRetry = Boolean(f.disableThinking || f.disableMediaRes);
+      if (!isRetry) {
         if (tried.has(model)) return null;
         tried.add(model);
       }
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
-      const reqPayload = buildPayloadForModel(payload, model, Boolean(disableThinking));
+      const reqPayload = buildPayloadForModel(payload, model, f);
       const start = Date.now();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timerId = controller ? setTimeout(function() { controller.abort(); }, 15000) : null;
+      const timerId = controller ? setTimeout(function() { controller.abort(); }, timeoutMs) : null;
       try {
         const fetchOpts = {
           method: 'POST',
@@ -271,9 +346,21 @@ const CameraApp = (function() {
         if (resp.ok) {
           const data = JSON.parse(text);
           const candidate = data.candidates && data.candidates[0];
-          const replyText = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
+          const parts = candidate && candidate.content && candidate.content.parts;
+          let replyText = '';
+          if (Array.isArray(parts)) {
+            for (let p = parts.length - 1; p >= 0; p--) {
+              if (parts[p] && typeof parts[p].text === 'string' && !parts[p].thought) {
+                replyText = parts[p].text;
+                break;
+              }
+            }
+            if (!replyText && parts[0] && parts[0].text) replyText = parts[0].text;
+          }
           if (replyText) {
-            try { localStorage.setItem(ACTIVE_MODEL_STORAGE_KEY, model); } catch (e) {}
+            if (mode !== 'fast') {
+              try { localStorage.setItem(ACTIVE_MODEL_STORAGE_KEY, model); } catch (e) {}
+            }
             return { ok: true, model: model, elapsed: elapsed, text: replyText };
           }
           errors.push(model + ': 空の応答');
@@ -287,9 +374,13 @@ const CameraApp = (function() {
             error: 'APIキーが無効または権限エラーです（HTTP ' + resp.status + '）: ' + msg
           };
         }
-        // thinkingConfig 非対応モデルで400が返った場合は thinkingConfig なしで即リトライ
-        if (resp.status === 400 && !disableThinking && String(msg || '').toLowerCase().includes('thinking')) {
-          return await tryModel(model, true);
+        const lowerMsg = String(msg || '').toLowerCase();
+        // mediaResolution / thinkingConfig 非対応モデルで400が返った場合は該当設定を外して即リトライ
+        if (resp.status === 400 && !f.disableMediaRes && (lowerMsg.includes('media_resolution') || lowerMsg.includes('mediaresolution'))) {
+          return await tryModel(model, Object.assign({}, f, { disableMediaRes: true }));
+        }
+        if (resp.status === 400 && !f.disableThinking && lowerMsg.includes('thinking')) {
+          return await tryModel(model, Object.assign({}, f, { disableThinking: true }));
         }
         if (resp.status === 429) {
           errors.push(model + ': 無料枠上限(429)');
@@ -299,7 +390,7 @@ const CameraApp = (function() {
         return null;
       } catch (err) {
         if (err && err.name === 'AbortError') {
-          errors.push(model + ': タイムアウト(15秒)');
+          errors.push(model + ': タイムアウト(' + Math.round(timeoutMs / 1000) + '秒)');
         } else {
           errors.push(model + ': ' + err.toString());
         }
@@ -361,7 +452,7 @@ const CameraApp = (function() {
 
     const res = await callGemini(apiKey, {
       contents: [{ parts: [{ text: '麻雀の役「立直」は何飜ですか？1行で簡潔に答えてください。' }] }]
-    });
+    }, { mode: 'fast', models: MODEL_CANDIDATES });
 
     btn.disabled = false;
     btn.textContent = '⚡ 接続テストを実行';
@@ -399,12 +490,11 @@ const CameraApp = (function() {
         winTile = tiles.pop();
       }
       while (tiles.length > expectedHandLen) tiles.pop();
-    } else if (!winTile && tiles.length > 0) {
-      winTile = tiles.pop();
     }
+    // 13枚だけ写っていた場合（winTile === null）は無理に13枚目をアガリ牌へ移さない
 
     copy.handTiles = tiles;
-    copy.winTile = winTile || '5m';
+    copy.winTile = winTile || null;
     copy.melds = melds;
     if (copy.doraIndicator === undefined) copy.doraIndicator = null;
     copy._normalized = true;
@@ -429,18 +519,62 @@ const CameraApp = (function() {
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, w, h);
-      callback(canvas.toDataURL('image/jpeg', quality));
+      callback(canvas.toDataURL('image/jpeg', quality), img);
     };
     img.src = dataUrl;
+  }
+
+  function cropNormalizedBox(img, box, targetMaxWidth, padRatio, quality) {
+    if (!img || !Array.isArray(box) || box.length !== 4) return null;
+    const y0 = Number(box[0]), x0 = Number(box[1]), y1 = Number(box[2]), x1 = Number(box[3]);
+    if (![y0, x0, y1, x1].every(Number.isFinite)) return null;
+    if (y1 <= y0 || x1 <= x0) return null;
+    const bw = x1 - x0;
+    const bh = y1 - y0;
+    if (bw < 25 || bh < 20) return null;
+
+    const padX = Math.max(20, bw * (padRatio || 0.06));
+    const padY = Math.max(25, bh * (padRatio || 0.18));
+    const sx = Math.max(0, Math.floor(((x0 - padX) / 1000) * img.width));
+    const sy = Math.max(0, Math.floor(((y0 - padY) / 1000) * img.height));
+    const ex = Math.min(img.width, Math.ceil(((x1 + padX) / 1000) * img.width));
+    const ey = Math.min(img.height, Math.ceil(((y1 + padY) / 1000) * img.height));
+    const sw = ex - sx;
+    const sh = ey - sy;
+    if (sw < 30 || sh < 20) return null;
+
+    let dw = sw;
+    let dh = sh;
+    if (dw > targetMaxWidth) {
+      dh = Math.round((dh * targetMaxWidth) / dw);
+      dw = targetMaxWidth;
+    } else if (dw < 1200) {
+      // 小さな切り出しは最大2倍（上限1400px）まで高画質拡大してドットを視認しやすくする
+      const scale = Math.min(2.0, 1400 / dw);
+      dw = Math.round(dw * scale);
+      dh = Math.round(dh * scale);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+    return canvas.toDataURL('image/jpeg', quality || 0.94);
   }
 
   function handleMainFileSelect(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-      compressImage(evt.target.result, 1024, 0.72, function(compressed) {
+      compressImage(evt.target.result, 2048, 0.92, function(compressed, rawImg) {
         mainBase64 = compressed;
+        mainRawImg = rawImg;
         document.getElementById('mainPreviewImg').src = compressed;
         document.getElementById('uploadPrompt').classList.add('hidden');
         if (getApiKey()) {
@@ -457,7 +591,7 @@ const CameraApp = (function() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-      compressImage(evt.target.result, 800, 0.72, function(compressed) {
+      compressImage(evt.target.result, 1200, 0.90, function(compressed) {
         doraBase64 = compressed;
         document.getElementById('doraPreviewImg').src = compressed;
         document.getElementById('doraEmptyPrompt').classList.add('hidden');
@@ -469,6 +603,7 @@ const CameraApp = (function() {
 
   function resetMainPhoto() {
     mainBase64 = null;
+    mainRawImg = null;
     document.getElementById('mainCameraInput').value = '';
     document.getElementById('galleryInput').value = '';
     if (!doraBase64) resetAll();
@@ -484,7 +619,7 @@ const CameraApp = (function() {
 
   function resetAll() {
     mainBase64 = null;
-    doraBase64 = null;
+    mainRawImg = null;
     document.getElementById('mainCameraInput').value = '';
     document.getElementById('galleryInput').value = '';
     document.getElementById('doraCameraInput').value = '';
@@ -493,6 +628,13 @@ const CameraApp = (function() {
     document.getElementById('loadingArea').classList.add('hidden');
     document.getElementById('resultCard').classList.add('hidden');
     document.getElementById('uploadPrompt').classList.remove('hidden');
+  }
+
+  function setLoadingStage(title, sub) {
+    const tEl = document.getElementById('loadingStatusTitle');
+    const sEl = document.getElementById('loadingStatusSub');
+    if (tEl) tEl.textContent = title;
+    if (sEl) sEl.textContent = sub;
   }
 
   async function executeScan() {
@@ -504,14 +646,70 @@ const CameraApp = (function() {
       return;
     }
 
+    const totalStart = Date.now();
     document.getElementById('previewArea').classList.add('hidden');
     document.getElementById('loadingArea').classList.remove('hidden');
 
+    // Stage 1: 手牌とドラ領域を高速検出し、元解像度から拡大ズーム画像を自動生成
+    let handCropBase64 = null;
+    let autoDoraCropBase64 = null;
+    if (mainRawImg) {
+      setLoadingStage('🔍 手牌の位置を検出して拡大切り出し中… (1/2)', '手牌部分をズーム切り出しして認識精度を極限まで高めています');
+      try {
+        const locateCanvas = document.createElement('canvas');
+        const lMax = 800;
+        let lw = mainRawImg.width, lh = mainRawImg.height;
+        if (lw > lMax || lh > lMax) {
+          if (lw > lh) { lh = Math.round((lh * lMax) / lw); lw = lMax; }
+          else { lw = Math.round((lw * lMax) / lh); lh = lMax; }
+        }
+        locateCanvas.width = lw;
+        locateCanvas.height = lh;
+        locateCanvas.getContext('2d').drawImage(mainRawImg, 0, 0, lw, lh);
+        const smallClean = locateCanvas.toDataURL('image/jpeg', 0.75).replace(/^data:image\/[a-zA-Z]+;base64,/, '');
+        const locRes = await callGemini(apiKey, {
+          contents: [{
+            parts: [
+              { text: LOCATE_PROMPT },
+              { inline_data: { mime_type: 'image/jpeg', data: smallClean } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.0,
+            response_mime_type: 'application/json'
+          }
+        }, { mode: 'fast', models: LOCATE_MODEL_CANDIDATES, timeoutMs: 12000 });
+
+        if (locRes && locRes.ok) {
+          const locJson = JSON.parse(locRes.text.replace(/```json/g, '').replace(/```/g, '').trim());
+          if (locJson && locJson.handBox) {
+            handCropBase64 = cropNormalizedBox(mainRawImg, locJson.handBox, 2048, 0.06, 0.94);
+          }
+          if (!doraBase64 && locJson && locJson.doraBox) {
+            autoDoraCropBase64 = cropNormalizedBox(mainRawImg, locJson.doraBox, 600, 0.25, 0.92);
+          }
+        }
+      } catch (e) {
+        // 位置検出に失敗しても全体高解像度画像でStage 2を続行
+      }
+    }
+
+    // Stage 2: 高解像度＋精密思考モードで1牌ずつ厳密認識
+    setLoadingStage('🧠 高解像度・高精度モードで1牌ずつ解析中… (2/2)', 'ピンズの丸の数・ソーズの棒の本数を1枚ずつ精密カウントしています');
     const parts = [{ text: SCAN_PROMPT }];
-    const images = [mainBase64];
-    if (doraBase64) images.push(doraBase64);
-    images.forEach(function(imgBase64) {
-      const cleanBase64 = imgBase64.replace(/^data:image\/[a-zA-Z]+;base64,/, '');
+    const images = [{ label: '【画像1: 卓全体の俯瞰写真】', data: mainBase64 }];
+    if (handCropBase64) {
+      images.push({ label: '【画像2: 手牌の拡大ズーム写真（左から右へ1枚ずつ確認してください）】', data: handCropBase64 });
+    }
+    if (doraBase64) {
+      images.push({ label: '【画像3: ドラ表示牌の拡大写真】', data: doraBase64 });
+    } else if (autoDoraCropBase64) {
+      images.push({ label: '【画像3: ドラ表示牌の自動ズーム写真】', data: autoDoraCropBase64 });
+    }
+
+    images.forEach(function(item) {
+      parts.push({ text: item.label });
+      const cleanBase64 = item.data.replace(/^data:image\/[a-zA-Z]+;base64,/, '');
       parts.push({
         inline_data: { mime_type: 'image/jpeg', data: cleanBase64 }
       });
@@ -520,10 +718,10 @@ const CameraApp = (function() {
     const res = await callGemini(apiKey, {
       contents: [{ parts: parts }],
       generationConfig: {
-        temperature: 0.1,
+        temperature: 0.0,
         response_mime_type: 'application/json'
       }
-    });
+    }, { mode: 'accurate', mediaResolution: 'MEDIA_RESOLUTION_HIGH', timeoutMs: 45000 });
 
     document.getElementById('loadingArea').classList.add('hidden');
 
@@ -541,10 +739,11 @@ const CameraApp = (function() {
         document.getElementById('previewArea').classList.remove('hidden');
         return;
       }
-      const sec = (res.elapsed / 1000).toFixed(1);
-      parsed.advice = '⚡ ' + sec + '秒で認識（' + (res.model || 'Gemini') + '）｜牌をタップすると即座に修正・再計算できます';
+      const totalSec = ((Date.now() - totalStart) / 1000).toFixed(1);
+      const zoomTag = handCropBase64 ? '＋手牌自動ズーム' : '';
+      parsed.advice = '🎯 高精度モード ' + totalSec + '秒（' + (res.model || 'Gemini') + zoomTag + '）｜牌をタップすると即座に修正・再計算できます';
       if (typeof gtag === 'function') {
-        gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: res.elapsed || 0, has_dora_photo: Boolean(doraBase64) });
+        gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: Date.now() - totalStart, auto_zoom: Boolean(handCropBase64), has_dora_photo: Boolean(doraBase64) });
       }
       renderResult(parsed, true);
     } catch (err) {
@@ -604,19 +803,33 @@ const CameraApp = (function() {
     if (!currentScanData) return;
     syncOptionButtonsUI();
 
-    const calc = MahjongScorer.score({
-      handTiles: currentScanData.handTiles,
-      winTile: currentScanData.winTile,
-      melds: currentScanData.melds,
-      doraIndicators: currentScanData.doraIndicator ? [currentScanData.doraIndicator] : [],
-      isParent: activePlayer === 'parent',
-      isTsumo: activeWin === 'tsumo',
-      bakaze: currentBakaze,
-      jikaze: currentJikaze,
-      isRiichi: isRiichiActive,
-      extraHan: extraHanCount,
-      kiriageMangan: isKiriageMangan
-    });
+    const calc = currentScanData.winTile
+      ? MahjongScorer.score({
+          handTiles: currentScanData.handTiles,
+          winTile: currentScanData.winTile,
+          melds: currentScanData.melds,
+          doraIndicators: currentScanData.doraIndicator ? [currentScanData.doraIndicator] : [],
+          isParent: activePlayer === 'parent',
+          isTsumo: activeWin === 'tsumo',
+          bakaze: currentBakaze,
+          jikaze: currentJikaze,
+          isRiichi: isRiichiActive,
+          extraHan: extraHanCount,
+          kiriageMangan: isKiriageMangan
+        })
+      : {
+          isValidAgari: false,
+          isYakunashi: false,
+          needsWinTile: true,
+          errorReason: '手牌13枚を認識しました！右の「ロン牌／ツモ牌」をタップしてアガリ牌を選ぶと点数計算されます✨',
+          han: 0,
+          fu: 0,
+          scoreTitle: '',
+          yakuList: [],
+          scores: null,
+          doraCount: 0,
+          fuBreakdown: []
+        };
 
     currentScanData._lastCalc = calc;
     currentScanData.han = calc.han;
@@ -650,13 +863,23 @@ const CameraApp = (function() {
     });
 
     const targetWinTile = currentScanData.winTile;
-    if (targetWinTile && winTileBox) {
-      const winSpan = document.createElement('span');
-      winSpan.className = 'cursor-pointer hover:scale-105 active:scale-95 transition inline-block relative ring-2 ring-rose-500 rounded shadow-md';
-      winSpan.title = 'アガリ牌（タップして修正）';
-      winSpan.onclick = function() { openPicker('win', -1); };
-      winSpan.innerHTML = renderTile(targetWinTile, '和');
-      winTileBox.appendChild(winSpan);
+    if (winTileBox) {
+      if (targetWinTile) {
+        const winSpan = document.createElement('span');
+        winSpan.className = 'cursor-pointer hover:scale-105 active:scale-95 transition inline-block relative ring-2 ring-rose-500 rounded shadow-md';
+        winSpan.title = 'アガリ牌（タップして修正）';
+        winSpan.onclick = function() { openPicker('win', -1); };
+        winSpan.innerHTML = renderTile(targetWinTile, '和');
+        winTileBox.appendChild(winSpan);
+      } else {
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'w-[34px] sm:w-[40px] h-[46px] sm:h-[54px] rounded border-2 border-dashed border-amber-400 bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 text-[9px] font-black leading-tight flex flex-col items-center justify-center cursor-pointer active:scale-95 transition';
+        pickBtn.title = 'タップしてアガリ牌を選択';
+        pickBtn.onclick = function() { openPicker('win', -1); };
+        pickBtn.innerHTML = '<span class="text-sm leading-none">＋</span><span>選択</span>';
+        winTileBox.appendChild(pickBtn);
+      }
     }
 
     const winLabel = document.getElementById('winTileTypeLabel');
@@ -730,8 +953,10 @@ const CameraApp = (function() {
 
     const adviceEl = document.getElementById('adviceDisplay');
     if (adviceEl) {
-      if (!calc.isValidAgari) {
-        adviceEl.textContent = 'AIの読み間違いがある場合は、上の牌をタップして正しい牌に差し替えると即座に点数が出ます！';
+      if (calc.needsWinTile) {
+        adviceEl.textContent = (currentScanData.advice ? (currentScanData.advice + ' ／ ') : '') + '写真が手牌13枚のため、右の「＋選択」からアガリ牌を選ぶと即座に点数が出ます！';
+      } else if (!calc.isValidAgari) {
+        adviceEl.textContent = (currentScanData.advice ? (currentScanData.advice + ' ／ ') : '') + 'AIの読み間違いがある場合は、上の牌をタップして差し替えると即座に点数が出ます！';
       } else if (calc.isYakunashi) {
         adviceEl.textContent = '形は揃っていますが役がありません。リーチしている場合は「立直：あり」をタップしてください！';
       } else {
@@ -747,10 +972,10 @@ const CameraApp = (function() {
     const calc = currentScanData._lastCalc;
     if (!calc || !calc.isValidAgari || calc.isYakunashi) {
       document.getElementById('hanFuBadge').textContent = calc && calc.isYakunashi ? ('0飜 ' + (calc.fu || 30) + '符') : '---';
-      document.getElementById('scoreTitleBadge').textContent = calc && calc.isYakunashi ? '役なし' : '未完成';
+      document.getElementById('scoreTitleBadge').textContent = calc && calc.needsWinTile ? 'テンパイ(13枚)' : (calc && calc.isYakunashi ? '役なし' : '未完成');
       document.getElementById('scoreValue').textContent = '---';
-      document.getElementById('speechCall').textContent = calc && calc.isYakunashi ? '役がありません' : '牌を修正してください';
-      document.getElementById('paymentDetail').textContent = calc && calc.isYakunashi ? '立直ONまたは手牌の確認をしてください' : 'タップして正しい牌を選ぶと自動計算されます';
+      document.getElementById('speechCall').textContent = calc && calc.needsWinTile ? 'アガリ牌を選択してください' : (calc && calc.isYakunashi ? '役がありません' : '牌を修正してください');
+      document.getElementById('paymentDetail').textContent = calc && calc.needsWinTile ? '右の「＋選択」をタップすると即座に計算されます' : (calc && calc.isYakunashi ? '立直ONまたは手牌の確認をしてください' : 'タップして正しい牌を選ぶと自動計算されます');
       return;
     }
 
