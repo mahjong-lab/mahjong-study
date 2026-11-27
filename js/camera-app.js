@@ -43,57 +43,64 @@ const CameraApp = (function() {
   };
 
   const LOCATE_PROMPT = [
-    '麻雀卓上の写真から「自分の手牌（横一列に並んだ牌＋独立アガリ牌）」と「ドラ表示牌（めくれている王牌の牌）」の領域を検出し、0〜1000正規化座標 [ymin, xmin, ymax, xmax] のJSONのみを返してください。',
-    '形式: {"handBox":[ymin,xmin,ymax,xmax],"doraBox":[ymin,xmin,ymax,xmax]}',
-    '※doraBoxが見つからなければ null。handBoxは手牌全体が余裕をもって収まる矩形にしてください。'
+    '麻雀卓上の写真から「自分の手牌（横一列に並んだ牌＋独立アガリ牌）」の領域を検出し、0〜1000正規化座標 [ymin, xmin, ymax, xmax] のJSONのみを返してください。',
+    '形式: {"handBox":[ymin,xmin,ymax,xmax]}',
+    '※handBoxは手牌全体が余裕をもって収まる矩形にしてください。'
   ].join('\n');
 
   const SCAN_PROMPT = [
     'あなたは麻雀牌の超高精度視覚認識エキスパートです。',
-    '提供された画像（1枚目:卓全体、2枚目以降:手牌・ドラの拡大ズーム画像）から、自分の手牌・アガリ牌・鳴き牌・ドラ表示牌を1牌ずつ極めて正確に読み取り、JSONのみを返してください。',
+    '提供された画像から「自分の手牌・アガリ牌・鳴き牌」だけを1牌ずつ極めて正確に読み取り、JSONのみを返してください。',
+    '※ドラはアプリ側で手動入力するため、doraIndicator は必ず null にしてください。',
     '',
     '【牌コード仕様】',
-    '- 萬子: 1m〜9m（赤五萬は 0m）',
-    '- 筒子: 1p〜9p（赤五筒は 0p）',
-    '- 索子: 1s〜9s（赤五索は 0s）',
+    '- 萬子: 1m〜9m（赤五萬のみ 0m）',
+    '- 筒子: 1p〜9p（赤五筒のみ 0p）',
+    '- 索子: 1s〜9s（赤五索のみ 0s）',
     '- 字牌: 1z(東), 2z(南), 3z(西), 4z(北), 5z(白), 6z(發), 7z(中)',
     '',
-    '【超重要：誤認識しやすい牌の数え方ルール】',
-    '1. 筒子（ピンズ）は必ず丸(●)の個数を1個ずつ数えること：',
-    '   - 2p: 縦に丸2個 / 3p: 斜め対角線に丸3個（2pと混同厳禁）',
-    '   - 4p: 四隅に丸4個(2x2) / 5p: 四隅4個+中央1個=5個',
+    '【超重要：赤ドラ（0m / 0p / 0s）の厳格判定ルール（誤認厳禁！）】',
+    '通常の5（5m / 5p / 5s）にも絵柄の一部に赤色が含まれるため、赤色があるだけで赤ドラと誤認してはいけません！',
+    '- 索子（5s vs 0s）：四隅4本が緑または黒で、中央の1本だけが赤い牌は【通常の 5s】です！5本【すべて】が真っ赤な牌（緑・黒が1本もない）だけ "0s" にすること。',
+    '- 筒子（5p vs 0p）：黒・青・緑の丸が1個でも混ざっていれば【通常の 5p】です！5個の丸【すべて】が真っ赤な牌だけ "0p" にすること。',
+    '- 萬子（5m vs 0m）：上の「五/伍」が黒で下の「萬」が赤い牌は【通常の 5m】です！上の「五/伍」まで【すべて】真っ赤な牌だけ "0m" にすること。',
+    '- 迷った場合の鉄則：絵柄全体が真っ赤であると100%確信できない限り、必ず通常の "5m" / "5p" / "5s" にすること。',
+    '',
+    '【超重要：ピンズ・ソーズの数え方ルール】',
+    '1. 筒子（ピンズ）は丸(●)の個数を1個ずつ数えること：',
+    '   - 2p: 縦2個 / 3p: 斜め対角線3個（2pと混同厳禁）',
+    '   - 4p: 四隅4個(2x2) / 5p: 四隅4個+中央1個=5個',
     '   - 6p: 上段2個+下段4個(2x2)=計6個（4pと混同厳禁！上の2個を必ず確認）',
     '   - 7p: 上段斜め3個+下段4個(2x2)=計7個 / 8p: 2列x4段=8個 / 9p: 3列x3段=9個',
-    '2. 索子（ソーズ）は必ず竹棒の本数と配列を数えること：',
+    '2. 索子（ソーズ）は竹棒の本数と配列を数えること：',
     '   - 1s: 鳥(孔雀) / 2s: 縦2本 / 3s: 上1本+下2本=3本 / 4s: 2x2=4本',
-    '   - 5s: 四隅4本+中央に赤い縦棒1本=5本 / 6s: 上3本+下3本=6本(赤なし)',
-    '   - 7s: 最上段中央に赤い1本+下に3本x2段=7本 / 8s: 上下にM字・W字の斜め接続=8本',
-    '   - 9s: 3本x3段=9本(中央列が赤)',
+    '   - 5s: 四隅4本(緑/黒)+中央に赤い縦棒1本=5本（赤ドラ0sではない！）',
+    '   - 6s: 上3本+下3本=6本(赤なし) / 7s: 最上段中央に赤い1本+下に3本x2段=7本',
+    '   - 8s: 上下にM字・W字の斜め接続=8本 / 9s: 3本x3段=9本(中央列が赤)',
     '3. 枚数捏造の厳禁：',
-    '   - 手牌の拡大画像を左から右へ1枚ずつ確認し、実際に写っている牌だけを数えてください。',
-    '   - 13枚しか写っていない場合（テンパイ手など）は、絶対に14枚目を捏造せず handTiles に13枚、winTile は null にしてください。',
+    '   - 左から右へ1枚ずつ確認し、実際に写っている牌だけを数えてください。',
+    '   - 13枚しか写っていない場合（テンパイ手など）は絶対に14枚目を捏造せず handTiles に13枚、winTile は null にしてください。',
     '   - 独立したアガリ牌が離れて置かれている場合や14枚写っている場合のみ、アガリ牌1枚を winTile、残り13枚を handTiles にしてください。',
-    '4. ドラ表示牌とリーチ：',
-    '   - 卓上（王牌・山の上や横）に表向きでめくられている牌があれば doraIndicator に設定（捨て牌の河と混同しないこと）。',
-    '   - 河（捨て牌）に横向きに切られた牌やリーチ棒があれば isRiichi を true にしてください。',
+    '4. リーチ判定：河（捨て牌）に横向き牌やリーチ棒が明確に写っている場合のみ isRiichi を true、写っていなければ null にしてください。',
     '',
     '【出力JSON形式】',
-    '必ず tileAudit に左から右へ1枚ずつの視覚確認メモを書いてから handTiles を確定してください：',
+    '必ず tileAudit に左から右へ1枚ずつの視覚確認メモ（5の牌は「通常5s(緑4+赤1)」か「全赤0s」かも明記）を書いてから handTiles を確定してください：',
     '{',
     '  "isValidAgari": true,',
-    '  "tileAudit": ["1:斜め3丸=3p", "2:斜め3丸=3p", "3:上2下4丸=6p"],',
-    '  "handTiles": ["3p", "3p", "6p"],',
+    '  "tileAudit": ["1:斜め3丸=3p", "2:上2下4丸=6p", "3:緑4+赤1=5s"],',
+    '  "handTiles": ["3p", "6p", "5s"],',
     '  "winTile": null,',
     '  "melds": [],',
-    '  "doraIndicator": "5m",',
-    '  "isRiichi": true',
+    '  "doraIndicator": null,',
+    '  "isRiichi": null',
     '}',
-    '※手牌が全く読み取れない場合のみ: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。もう少し近くから撮り直してください。"}'
+    '※手牌が全く読み取れない場合のみ: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。ガイド枠に手牌が大きく収まるように撮り直してください。"}'
   ].join('\n');
 
   let mainBase64 = null;
   let mainRawImg = null;
-  let doraBase64 = null;
+  let mainIsGuideCropped = false;
+  let liveStream = null;
   let currentScanData = null;
   let activePlayer = 'child';
   let activeWin = 'ron';
@@ -568,6 +575,126 @@ const CameraApp = (function() {
     return canvas.toDataURL('image/jpeg', quality || 0.94);
   }
 
+  async function openLiveCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      document.getElementById('mainCameraInput').click();
+      return;
+    }
+    const overlay = document.getElementById('liveCameraOverlay');
+    const video = document.getElementById('liveCameraVideo');
+    if (!overlay || !video) {
+      document.getElementById('mainCameraInput').click();
+      return;
+    }
+    try {
+      closeLiveCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      });
+      liveStream = stream;
+      video.srcObject = stream;
+      overlay.classList.remove('hidden');
+      await video.play().catch(function() {});
+    } catch (err) {
+      // 権限拒否やiframe制約時はシームレスに標準カメラへフォールバック
+      closeLiveCamera();
+      document.getElementById('mainCameraInput').click();
+    }
+  }
+
+  function closeLiveCamera() {
+    if (liveStream) {
+      try {
+        liveStream.getTracks().forEach(function(t) { t.stop(); });
+      } catch (e) {}
+      liveStream = null;
+    }
+    const video = document.getElementById('liveCameraVideo');
+    if (video) {
+      try { video.srcObject = null; } catch (e) {}
+    }
+    const overlay = document.getElementById('liveCameraOverlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
+  function switchToNativeCamera() {
+    closeLiveCamera();
+    document.getElementById('mainCameraInput').click();
+  }
+
+  function captureLiveFrame() {
+    const video = document.getElementById('liveCameraVideo');
+    const guideBox = document.getElementById('cameraGuideBox');
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+
+    if (guideBox) {
+      const vidRect = video.getBoundingClientRect();
+      const boxRect = guideBox.getBoundingClientRect();
+      if (vidRect.width > 0 && vidRect.height > 0 && boxRect.width > 0 && boxRect.height > 0) {
+        const scale = Math.max(vidRect.width / vw, vidRect.height / vh);
+        const renderedW = vw * scale;
+        const renderedH = vh * scale;
+        const offsetX = (vidRect.width - renderedW) / 2;
+        const offsetY = (vidRect.height - renderedH) / 2;
+        const padX = boxRect.width * 0.04;
+        const padY = boxRect.height * 0.14;
+        const relLeft = (boxRect.left - padX) - vidRect.left;
+        const relTop = (boxRect.top - padY) - vidRect.top;
+        const relRight = (boxRect.right + padX) - vidRect.left;
+        const relBottom = (boxRect.bottom + padY) - vidRect.top;
+        sx = Math.max(0, Math.floor((relLeft - offsetX) / scale));
+        sy = Math.max(0, Math.floor((relTop - offsetY) / scale));
+        const ex = Math.min(vw, Math.ceil((relRight - offsetX) / scale));
+        const ey = Math.min(vh, Math.ceil((relBottom - offsetY) / scale));
+        if (ex - sx >= 80 && ey - sy >= 40) {
+          sw = ex - sx;
+          sh = ey - sy;
+        }
+      }
+    }
+
+    let dw = sw;
+    let dh = sh;
+    if (dw > 2048) {
+      dh = Math.round((dh * 2048) / dw);
+      dw = 2048;
+    } else if (dw < 1200) {
+      const up = Math.min(1.8, 1600 / dw);
+      dw = Math.round(dw * up);
+      dh = Math.round(dh * up);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.94);
+
+    closeLiveCamera();
+    mainBase64 = croppedDataUrl;
+    mainRawImg = null;
+    mainIsGuideCropped = true;
+    document.getElementById('mainPreviewImg').src = croppedDataUrl;
+    document.getElementById('uploadPrompt').classList.add('hidden');
+    if (getApiKey()) {
+      executeScan();
+    } else {
+      document.getElementById('previewArea').classList.remove('hidden');
+    }
+  }
+
   function handleMainFileSelect(file) {
     if (!file) return;
     const reader = new FileReader();
@@ -575,6 +702,7 @@ const CameraApp = (function() {
       compressImage(evt.target.result, 2048, 0.92, function(compressed, rawImg) {
         mainBase64 = compressed;
         mainRawImg = rawImg;
+        mainIsGuideCropped = false;
         document.getElementById('mainPreviewImg').src = compressed;
         document.getElementById('uploadPrompt').classList.add('hidden');
         if (getApiKey()) {
@@ -587,43 +715,19 @@ const CameraApp = (function() {
     reader.readAsDataURL(file);
   }
 
-  function handleDoraFileSelect(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(evt) {
-      compressImage(evt.target.result, 1200, 0.90, function(compressed) {
-        doraBase64 = compressed;
-        document.getElementById('doraPreviewImg').src = compressed;
-        document.getElementById('doraEmptyPrompt').classList.add('hidden');
-        document.getElementById('doraFilledPrompt').classList.remove('hidden');
-      });
-    };
-    reader.readAsDataURL(file);
-  }
-
   function resetMainPhoto() {
-    mainBase64 = null;
-    mainRawImg = null;
-    document.getElementById('mainCameraInput').value = '';
-    document.getElementById('galleryInput').value = '';
-    if (!doraBase64) resetAll();
-    else document.getElementById('mainPreviewImg').src = '';
-  }
-
-  function removeDoraPhoto() {
-    doraBase64 = null;
-    document.getElementById('doraCameraInput').value = '';
-    document.getElementById('doraFilledPrompt').classList.add('hidden');
-    document.getElementById('doraEmptyPrompt').classList.remove('hidden');
+    resetAll();
   }
 
   function resetAll() {
+    closeLiveCamera();
     mainBase64 = null;
     mainRawImg = null;
-    document.getElementById('mainCameraInput').value = '';
-    document.getElementById('galleryInput').value = '';
-    document.getElementById('doraCameraInput').value = '';
-    removeDoraPhoto();
+    mainIsGuideCropped = false;
+    const mainIn = document.getElementById('mainCameraInput');
+    const galIn = document.getElementById('galleryInput');
+    if (mainIn) mainIn.value = '';
+    if (galIn) galIn.value = '';
     document.getElementById('previewArea').classList.add('hidden');
     document.getElementById('loadingArea').classList.add('hidden');
     document.getElementById('resultCard').classList.add('hidden');
@@ -650,10 +754,9 @@ const CameraApp = (function() {
     document.getElementById('previewArea').classList.add('hidden');
     document.getElementById('loadingArea').classList.remove('hidden');
 
-    // Stage 1: 手牌とドラ領域を高速検出し、元解像度から拡大ズーム画像を自動生成
+    // アルバム・標準カメラ経由の俯瞰写真のみ、Stage 1で手牌領域を自動ズーム切り出し
     let handCropBase64 = null;
-    let autoDoraCropBase64 = null;
-    if (mainRawImg) {
+    if (!mainIsGuideCropped && mainRawImg) {
       setLoadingStage('🔍 手牌の位置を検出して拡大切り出し中… (1/2)', '手牌部分をズーム切り出しして認識精度を極限まで高めています');
       try {
         const locateCanvas = document.createElement('canvas');
@@ -685,27 +788,23 @@ const CameraApp = (function() {
           if (locJson && locJson.handBox) {
             handCropBase64 = cropNormalizedBox(mainRawImg, locJson.handBox, 2048, 0.06, 0.94);
           }
-          if (!doraBase64 && locJson && locJson.doraBox) {
-            autoDoraCropBase64 = cropNormalizedBox(mainRawImg, locJson.doraBox, 600, 0.25, 0.92);
-          }
         }
-      } catch (e) {
-        // 位置検出に失敗しても全体高解像度画像でStage 2を続行
-      }
+      } catch (e) {}
     }
 
-    // Stage 2: 高解像度＋精密思考モードで1牌ずつ厳密認識
-    setLoadingStage('🧠 高解像度・高精度モードで1牌ずつ解析中… (2/2)', 'ピンズの丸の数・ソーズの棒の本数を1枚ずつ精密カウントしています');
+    // Stage 2: 高解像度＋精密思考モードで1牌ずつ厳密認識（ガイド枠撮影時はここ1回だけで完了！）
+    if (mainIsGuideCropped) {
+      setLoadingStage('🧠 ガイド枠内の手牌を精密カウント中…', 'ピンズの丸・ソーズの棒・赤ドラを1枚ずつ厳密に判定しています');
+    } else {
+      setLoadingStage('🧠 高解像度・高精度モードで1牌ずつ解析中… (2/2)', 'ピンズの丸・ソーズの棒・赤ドラを1枚ずつ厳密に判定しています');
+    }
+
     const parts = [{ text: SCAN_PROMPT }];
-    const images = [{ label: '【画像1: 卓全体の俯瞰写真】', data: mainBase64 }];
-    if (handCropBase64) {
-      images.push({ label: '【画像2: 手牌の拡大ズーム写真（左から右へ1枚ずつ確認してください）】', data: handCropBase64 });
-    }
-    if (doraBase64) {
-      images.push({ label: '【画像3: ドラ表示牌の拡大写真】', data: doraBase64 });
-    } else if (autoDoraCropBase64) {
-      images.push({ label: '【画像3: ドラ表示牌の自動ズーム写真】', data: autoDoraCropBase64 });
-    }
+    const images = mainIsGuideCropped
+      ? [{ label: '【手牌の拡大写真（左から右へ1枚ずつ確認してください）】', data: mainBase64 }]
+      : [{ label: '【画像1: 撮影した写真】', data: mainBase64 }].concat(
+          handCropBase64 ? [{ label: '【画像2: 手牌の拡大ズーム写真（左から右へ1枚ずつ確認してください）】', data: handCropBase64 }] : []
+        );
 
     images.forEach(function(item) {
       parts.push({ text: item.label });
@@ -739,11 +838,13 @@ const CameraApp = (function() {
         document.getElementById('previewArea').classList.remove('hidden');
         return;
       }
+      // ドラは手動入力前提のためAIの背景推測値はクリア
+      parsed.doraIndicator = null;
       const totalSec = ((Date.now() - totalStart) / 1000).toFixed(1);
-      const zoomTag = handCropBase64 ? '＋手牌自動ズーム' : '';
-      parsed.advice = '🎯 高精度モード ' + totalSec + '秒（' + (res.model || 'Gemini') + zoomTag + '）｜牌をタップすると即座に修正・再計算できます';
+      const modeTag = mainIsGuideCropped ? 'ガイド枠切り抜き' : (handCropBase64 ? '手牌自動ズーム' : '高解像度');
+      parsed.advice = '🎯 ' + totalSec + '秒（' + (res.model || 'Gemini') + '・' + modeTag + '）｜ドラは上の「＋/−」で追加、牌タップで即修正できます';
       if (typeof gtag === 'function') {
-        gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: Date.now() - totalStart, auto_zoom: Boolean(handCropBase64), has_dora_photo: Boolean(doraBase64) });
+        gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: Date.now() - totalStart, guide_crop: mainIsGuideCropped, auto_zoom: Boolean(handCropBase64) });
       }
       renderResult(parsed, true);
     } catch (err) {
@@ -902,15 +1003,20 @@ const CameraApp = (function() {
       meldsBox.classList.add('hidden');
     }
 
+    const manualDoraEl = document.getElementById('manualDoraCountDisplay');
+    if (manualDoraEl) {
+      manualDoraEl.textContent = extraHanCount + '枚';
+    }
+
     const doraSlot = document.getElementById('doraIndicatorSlot');
     const doraLabel = document.getElementById('doraTargetLabel');
     if (doraSlot && doraLabel) {
       if (currentScanData.doraIndicator) {
         const nextDora = MahjongScorer.getNextDora(currentScanData.doraIndicator);
         doraSlot.innerHTML = renderTile(currentScanData.doraIndicator, '', 'mj-tile-xs');
-        doraLabel.textContent = '→ ドラ: ' + (TILE_JA_SHORT[nextDora] || nextDora) + ' (' + (calc.doraCount || 0) + '枚)';
+        doraLabel.textContent = '→' + (TILE_JA_SHORT[nextDora] || nextDora) + '(' + (calc.doraCount || 0) + ')';
       } else {
-        doraSlot.innerHTML = '<span class="text-[11px] text-emerald-200">＋ タップして設定</span>';
+        doraSlot.innerHTML = '<span class="text-[10px] text-emerald-200">＋選択</span>';
         doraLabel.textContent = '';
       }
     }
@@ -1055,7 +1161,7 @@ const CameraApp = (function() {
 
   function changeExtraHan(delta) {
     if (!currentScanData) return;
-    extraHanCount = Math.max(0, Math.min(8, extraHanCount + delta));
+    extraHanCount = Math.max(0, Math.min(12, extraHanCount + delta));
     recalculateAndRender();
   }
 
@@ -1174,7 +1280,6 @@ const CameraApp = (function() {
     updateApiKeyStatusUI();
     const mainInput = document.getElementById('mainCameraInput');
     const galleryInput = document.getElementById('galleryInput');
-    const doraInput = document.getElementById('doraCameraInput');
     if (mainInput) {
       mainInput.addEventListener('change', function(e) {
         if (e.target.files && e.target.files[0]) handleMainFileSelect(e.target.files[0]);
@@ -1185,11 +1290,7 @@ const CameraApp = (function() {
         if (e.target.files && e.target.files[0]) handleMainFileSelect(e.target.files[0]);
       });
     }
-    if (doraInput) {
-      doraInput.addEventListener('change', function(e) {
-        if (e.target.files && e.target.files[0]) handleDoraFileSelect(e.target.files[0]);
-      });
-    }
+    window.addEventListener('pagehide', closeLiveCamera);
   }
 
   if (typeof document !== 'undefined') {
@@ -1203,10 +1304,13 @@ const CameraApp = (function() {
     saveApiKey,
     deleteApiKey,
     runAiConnectionTest,
+    openLiveCamera,
+    closeLiveCamera,
+    switchToNativeCamera,
+    captureLiveFrame,
     loadSampleDemo,
     executeScan,
     resetMainPhoto,
-    removeDoraPhoto,
     resetAll,
     setPlayerType,
     setWinType,

@@ -117,7 +117,6 @@
     <div id="cameraCard" class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
       <input type="file" id="mainCameraInput" accept="image/*" capture="environment" class="hidden">
       <input type="file" id="galleryInput" accept="image/*" class="hidden">
-      <input type="file" id="doraCameraInput" accept="image/*" capture="environment" class="hidden">
 
       <!-- 初期アップロード画面 -->
       <div id="uploadPrompt" class="text-center space-y-3.5 py-2">
@@ -125,23 +124,32 @@
           📷
         </div>
         <div class="space-y-1">
-          <h2 class="text-base sm:text-lg font-bold text-white">手牌とドラを撮影してください</h2>
+          <div class="inline-flex items-center gap-1 bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+            <span>🎯 手牌だけアップ撮影 ＝ 超高精度＆高速化！</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold text-white">手牌だけを枠いっぱいに撮影してください</h2>
           <p class="text-xs text-slate-400 leading-relaxed">
-            手牌・アガリ牌・鳴き牌・中央のドラ表示牌が<br>
-            1枚に収まるように斜め上から撮るだけでAIが牌を読み取ります✨
+            ガイド枠に手牌14枚を収めて撮るだけで自動切り出し＆高精度認識！<br>
+            ドラ（表・裏）は結果画面の「＋/−」で1タップ手入力できます✨
           </p>
         </div>
 
         <div class="space-y-2 pt-1">
-          <button type="button" onclick="document.getElementById('mainCameraInput').click()" class="w-full bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 active:scale-[0.98] text-slate-950 font-black py-3.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
+          <button type="button" onclick="CameraApp.openLiveCamera()" class="w-full bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 active:scale-[0.98] text-slate-950 font-black py-3.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
             <span>📸</span>
-            <span>卓上を撮影する（俯瞰1枚）</span>
+            <span>ガイド枠カメラで手牌を撮影</span>
           </button>
 
-          <button type="button" onclick="document.getElementById('galleryInput').click()" class="w-full bg-slate-700/80 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold py-2.5 px-4 rounded-xl border border-slate-600 transition flex items-center justify-center gap-2 text-xs cursor-pointer">
-            <span>🖼️</span>
-            <span>アルバム / 写真から選ぶ</span>
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="document.getElementById('galleryInput').click()" class="bg-slate-700/80 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold py-2.5 px-3 rounded-xl border border-slate-600 transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+              <span>🖼️</span>
+              <span>アルバムから選ぶ</span>
+            </button>
+            <button type="button" onclick="document.getElementById('mainCameraInput').click()" class="bg-slate-700/80 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold py-2.5 px-3 rounded-xl border border-slate-600 transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+              <span>📷</span>
+              <span>標準カメラで撮る</span>
+            </button>
+          </div>
         </div>
 
         <div class="pt-1 flex flex-col items-center gap-2">
@@ -151,7 +159,7 @@
         </div>
       </div>
 
-      <!-- プレビュー＆ドラ追加撮影エリア -->
+      <!-- プレビュー＆再スキャンエリア -->
       <div id="previewArea" class="hidden space-y-3">
         <div class="relative rounded-xl overflow-hidden border border-slate-600 bg-black">
           <img id="mainPreviewImg" src="" alt="撮影した手牌" class="w-full max-h-64 object-contain mx-auto">
@@ -160,30 +168,9 @@
           </button>
         </div>
 
-        <!-- 任意のドラ拡大写真スロット -->
-        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">
-          <div id="doraEmptyPrompt" class="flex items-center justify-between w-full gap-2">
-            <div class="text-xs text-slate-300">
-              <span class="font-bold text-amber-300">ドラ表示牌が遠い・白飛びした時だけ：</span>
-            </div>
-            <button type="button" onclick="document.getElementById('doraCameraInput').click()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap cursor-pointer">
-              ＋ ドラを追加撮影
-            </button>
-          </div>
-          <div id="doraFilledPrompt" class="hidden flex items-center justify-between w-full gap-2">
-            <div class="flex items-center gap-2">
-              <img id="doraPreviewImg" src="" alt="ドラ拡大写真" class="w-12 h-12 rounded-lg object-cover border border-amber-400">
-              <span class="text-xs font-bold text-amber-300">ドラ追加写真セット済み ✨</span>
-            </div>
-            <button type="button" onclick="CameraApp.removeDoraPhoto()" class="text-xs text-rose-300 hover:text-rose-200 font-bold px-2 py-1 cursor-pointer">
-              削除
-            </button>
-          </div>
-        </div>
-
         <button type="button" onclick="CameraApp.executeScan()" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.98] text-slate-950 font-black py-3.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer">
           <span>⚡</span>
-          <span>AIで牌をスキャンして点数計算！</span>
+          <span>AIで手牌をスキャンして点数計算！</span>
         </button>
       </div>
 
@@ -228,16 +215,23 @@
         <!-- 鳴き牌（副露）ブロック -->
         <div id="meldsContainer" class="hidden flex items-center justify-center gap-2 pt-2 mt-2 border-t border-emerald-800/60 flex-wrap"></div>
 
-        <!-- ドラ表示牌バー（タップで変更・追加可能） -->
-        <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-emerald-800/60 text-xs">
+        <!-- 手動ドラ入力バー（＋/− で表ドラ・裏ドラを即加算 ＆ 表示牌指定も可） -->
+        <div class="flex items-center justify-between gap-2 pt-2.5 mt-2 border-t border-emerald-800/60 text-xs flex-wrap">
           <div class="flex items-center gap-2">
-            <span class="text-emerald-300 font-bold text-[11px]">ドラ表示牌:</span>
-            <button type="button" onclick="CameraApp.openPicker('dora', -1)" class="inline-flex items-center gap-1.5 bg-emerald-900/90 hover:bg-emerald-800 px-2 py-1 rounded-lg border border-emerald-600/70 transition cursor-pointer active:scale-95" title="タップしてドラ表示牌を設定・修正">
+            <span class="text-amber-300 font-bold text-[11px]">🎴 ドラ(表・裏):</span>
+            <div class="inline-flex items-center gap-1.5 bg-emerald-900/90 px-2 py-1 rounded-lg border border-emerald-600/70">
+              <button type="button" onclick="CameraApp.changeExtraHan(-1)" class="w-6 h-6 rounded bg-emerald-800 hover:bg-emerald-700 text-white font-black flex items-center justify-center cursor-pointer active:scale-95">-</button>
+              <span id="manualDoraCountDisplay" class="font-mono font-black text-amber-300 text-sm min-w-[24px] text-center">0枚</span>
+              <button type="button" onclick="CameraApp.changeExtraHan(1)" class="w-6 h-6 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center justify-center cursor-pointer active:scale-95">+</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-emerald-300/80 text-[10px]">表示牌:</span>
+            <button type="button" onclick="CameraApp.openPicker('dora', -1)" class="inline-flex items-center gap-1 bg-emerald-900/80 hover:bg-emerald-800 px-2 py-1 rounded-lg border border-emerald-700/70 transition cursor-pointer active:scale-95" title="ドラ表示牌から自動計算する場合のみ選択">
               <span id="doraIndicatorSlot" class="inline-flex items-center"></span>
-              <span id="doraTargetLabel" class="text-[11px] font-bold text-amber-300"></span>
+              <span id="doraTargetLabel" class="text-[10px] font-bold text-amber-300"></span>
             </button>
           </div>
-          <span class="text-[10px] text-emerald-300/80">牌タップで即再計算 ⚡</span>
         </div>
       </div>
 
@@ -430,10 +424,63 @@
     </div>
   </div>
 
+  <!-- アプリ内ライブカメラ＆手牌ガイド枠オーバーレイ -->
+  <div id="liveCameraOverlay" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <div class="flex items-center justify-between px-3 py-2.5 bg-slate-950/90 border-b border-slate-800">
+      <div class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+        <span>🎯</span>
+        <span>手牌ガイド枠に合わせて撮影</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="CameraApp.switchToNativeCamera()" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-2.5 py-1 rounded-lg font-bold cursor-pointer">
+          標準カメラ
+        </button>
+        <button type="button" onclick="CameraApp.closeLiveCamera()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 overflow-hidden bg-black flex items-center justify-center">
+      <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+      <!-- 撮影ガイド枠オーバーレイ -->
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3">
+        <div class="mb-2.5 bg-black/70 backdrop-blur-xs border border-emerald-400/50 text-emerald-200 text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+          🀄 この枠いっぱいに手牌を収めてシャッター
+        </div>
+
+        <!-- 切り抜き対象のガイドボックス -->
+        <div id="cameraGuideBox" class="relative w-[94%] max-w-[680px] aspect-[16/5] rounded-xl border-2 border-emerald-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.58)]">
+          <!-- 四隅の強調コーナー -->
+          <span class="absolute -top-0.5 -left-0.5 w-5 h-5 border-t-4 border-l-4 border-amber-400 rounded-tl-lg"></span>
+          <span class="absolute -top-0.5 -right-0.5 w-5 h-5 border-t-4 border-r-4 border-amber-400 rounded-tr-lg"></span>
+          <span class="absolute -bottom-0.5 -left-0.5 w-5 h-5 border-b-4 border-l-4 border-amber-400 rounded-bl-lg"></span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 border-b-4 border-r-4 border-amber-400 rounded-br-lg"></span>
+          <!-- 手牌13枚 | アガリ牌の目安ライン -->
+          <span class="absolute top-1.5 bottom-1.5 right-[15%] border-r border-dashed border-amber-300/60"></span>
+          <span class="absolute bottom-1 left-2 text-[10px] font-bold text-emerald-200/90 bg-black/50 px-1.5 py-0.5 rounded">手牌（13枚）</span>
+          <span class="absolute bottom-1 right-2 text-[10px] font-bold text-amber-200/90 bg-black/50 px-1.5 py-0.5 rounded">アガリ牌</span>
+        </div>
+
+        <div class="mt-2.5 text-[11px] text-slate-200 bg-black/65 px-3 py-1 rounded-full">
+          ※枠の中だけ自動切り抜き送信（ドラは結果画面で＋/−入力）
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-slate-950/95 border-t border-slate-800 py-4 px-4 flex items-center justify-center gap-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <button type="button" onclick="CameraApp.captureLiveFrame()" class="w-full max-w-xs bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 active:scale-95 text-slate-950 font-black py-3.5 px-6 rounded-full shadow-xl text-base flex items-center justify-center gap-2 cursor-pointer transition">
+        <span>📸</span>
+        <span>枠内を撮影して即判定！</span>
+      </button>
+    </div>
+  </div>
+
   <!-- 共通モジュール -->
-  <script src="./js/shared/tile-renderer.js?v=20261127_v23"></script>
-  <script src="./js/shared/mahjong-scorer.js?v=20261127_v23"></script>
-  <script src="./js/camera-app.js?v=20261127_v23"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261127_v24"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261127_v24"></script>
+  <script src="./js/camera-app.js?v=20261127_v24"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>
