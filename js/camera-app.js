@@ -38,39 +38,13 @@ const CameraApp = (function() {
     advice: '牌やドラ・場風・自風・リーチをタップすると、内蔵エンジンが即座に役・符・点数を再計算します✨'
   };
 
-  const SCAN_PROMPT = `
-あなたは麻雀牌の視覚認識エキスパートです。
-提供された画像に写っている麻雀の卓上写真から「手牌・アガリ牌・鳴き牌・ドラ表示牌」を正確に読み取り、JSONのみを返してください。
-※役・符・点数の厳密な計算はアプリ内蔵の専用計算エンジンが行うため、牌の種類・数字・赤ドラ（0m/0p/0s）・鳴きブロック・ドラ表示牌の視覚認識に全力を注いでください。
-
-【撮影パターン】
-- 俯瞰1枚写真の場合: 手牌（門前なら13枚）、倒されたアガリ牌（1枚）、右上の鳴き牌（副露）、中央の王牌（ドラ表示牌）が1枚に写っています。
-- 複数枚写真の場合: 1枚目が手牌、2枚目以降がドラ表示牌や卓全体です。
-
-【牌コード仕様】
-- マンズ: 1m, 2m, 3m, 4m, 5m, 6m, 7m, 8m, 9m (赤5萬は 0m)
-- ピンズ: 1p, 2p, 3p, 4p, 5p, 6p, 7p, 8p, 9p (赤5筒は 0p)
-- ソーズ: 1s, 2s, 3s, 4s, 5s, 6s, 7s, 8s, 9s (赤5索は 0s)
-- 字牌: 1z(東), 2z(南), 3z(西), 4z(北), 5z(白), 6z(發), 7z(中)
-
-【出力形式】
-必ず以下のJSON形式のみを返してください：
-{
-  "isValidAgari": true,
-  "handTiles": ["3m", "4m", "5p", "6p", "7p", "2s", "3s", "4s", "6s", "7s", "8s", "8p", "8p"],
-  "winTile": "5m",
-  "melds": [],
-  "doraIndicator": "4m",
-  "isRiichi": false,
-  "advice": "読み取った牌姿に誤りがあれば、牌をタップすると即座に再計算されます✨"
-}
-
-※もし手牌が不鮮明で全く読み取れない場合は:
-{
-  "isValidAgari": false,
-  "errorMessage": "手牌が不鮮明か、枚数が不足しています。手牌とドラが写るように少し上から撮り直してください。"
-}
-`.trim();
+  const SCAN_PROMPT = [
+    '麻雀卓上の写真から牌を読み取り、以下のJSONのみを返してください。',
+    '牌コード: 1m-9m(赤5萬=0m), 1p-9p(赤5筒=0p), 1s-9s(赤5索=0s), 1z東/2z南/3z西/4z北/5z白/6z發/7z中',
+    '形式: {"isValidAgari":true,"handTiles":["3m","4m",...],"winTile":"5m","melds":[],"doraIndicator":"4m","isRiichi":false}',
+    'ルール: handTilesはアガリ牌と鳴き牌を除いた手牌(門前13枚)、winTileは独立したアガリ牌1枚、meldsは鳴きブロック配列(なければ[])、doraIndicatorはドラ表示牌(不明ならnull)、isRiichiはリーチ棒か横向き捨て牌がある場合のみtrue。',
+    '読取不能時: {"isValidAgari":false,"errorMessage":"手牌が不鮮明です。もう少し近くから撮り直してください。"}'
+  ].join('\n');
 
   let mainBase64 = null;
   let doraBase64 = null;
@@ -255,17 +229,43 @@ const CameraApp = (function() {
       if (!tryList.includes(m)) tryList.push(m);
     });
 
-    async function tryModel(model) {
-      if (tried.has(model)) return null;
-      tried.add(model);
+    function buildPayloadForModel(basePayload, model, disableThinking) {
+      const cloned = Object.assign({}, basePayload);
+      const genCfg = Object.assign({}, basePayload.generationConfig || {});
+      if (!disableThinking) {
+        const lower = String(model || '').toLowerCase();
+        if (lower.includes('2.5')) {
+          genCfg.thinkingConfig = { thinkingBudget: 0 };
+        } else if (lower.includes('3.') || lower.includes('3-') || lower.includes('4.') || lower.includes('4-') || lower.includes('latest')) {
+          genCfg.thinkingConfig = { thinkingLevel: 'minimal' };
+        }
+      } else {
+        delete genCfg.thinkingConfig;
+      }
+      if (Object.keys(genCfg).length > 0) {
+        cloned.generationConfig = genCfg;
+      }
+      return cloned;
+    }
+
+    async function tryModel(model, disableThinking) {
+      if (!disableThinking) {
+        if (tried.has(model)) return null;
+        tried.add(model);
+      }
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const reqPayload = buildPayloadForModel(payload, model, Boolean(disableThinking));
       const start = Date.now();
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timerId = controller ? setTimeout(function() { controller.abort(); }, 15000) : null;
       try {
-        const resp = await fetch(url, {
+        const fetchOpts = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+          body: JSON.stringify(reqPayload)
+        };
+        if (controller) fetchOpts.signal = controller.signal;
+        const resp = await fetch(url, fetchOpts);
         const elapsed = Date.now() - start;
         const text = await resp.text();
         if (resp.ok) {
@@ -287,6 +287,10 @@ const CameraApp = (function() {
             error: 'APIキーが無効または権限エラーです（HTTP ' + resp.status + '）: ' + msg
           };
         }
+        // thinkingConfig 非対応モデルで400が返った場合は thinkingConfig なしで即リトライ
+        if (resp.status === 400 && !disableThinking && String(msg || '').toLowerCase().includes('thinking')) {
+          return await tryModel(model, true);
+        }
         if (resp.status === 429) {
           errors.push(model + ': 無料枠上限(429)');
           return null;
@@ -294,8 +298,14 @@ const CameraApp = (function() {
         errors.push(model + ': HTTP ' + resp.status + ' (' + msg.substring(0, 80) + ')');
         return null;
       } catch (err) {
-        errors.push(model + ': ' + err.toString());
+        if (err && err.name === 'AbortError') {
+          errors.push(model + ': タイムアウト(15秒)');
+        } else {
+          errors.push(model + ': ' + err.toString());
+        }
         return null;
+      } finally {
+        if (timerId) clearTimeout(timerId);
       }
     }
 
@@ -429,11 +439,15 @@ const CameraApp = (function() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-      compressImage(evt.target.result, 2400, 0.90, function(compressed) {
+      compressImage(evt.target.result, 1024, 0.72, function(compressed) {
         mainBase64 = compressed;
         document.getElementById('mainPreviewImg').src = compressed;
         document.getElementById('uploadPrompt').classList.add('hidden');
-        document.getElementById('previewArea').classList.remove('hidden');
+        if (getApiKey()) {
+          executeScan();
+        } else {
+          document.getElementById('previewArea').classList.remove('hidden');
+        }
       });
     };
     reader.readAsDataURL(file);
@@ -443,7 +457,7 @@ const CameraApp = (function() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-      compressImage(evt.target.result, 1600, 0.90, function(compressed) {
+      compressImage(evt.target.result, 800, 0.72, function(compressed) {
         doraBase64 = compressed;
         document.getElementById('doraPreviewImg').src = compressed;
         document.getElementById('doraEmptyPrompt').classList.add('hidden');
@@ -527,8 +541,10 @@ const CameraApp = (function() {
         document.getElementById('previewArea').classList.remove('hidden');
         return;
       }
+      const sec = (res.elapsed / 1000).toFixed(1);
+      parsed.advice = '⚡ ' + sec + '秒で認識（' + (res.model || 'Gemini') + '）｜牌をタップすると即座に修正・再計算できます';
       if (typeof gtag === 'function') {
-        gtag('event', 'camera_scan', { model: res.model || 'gemini', has_dora_photo: Boolean(doraBase64) });
+        gtag('event', 'camera_scan', { model: res.model || 'gemini', elapsed_ms: res.elapsed || 0, has_dora_photo: Boolean(doraBase64) });
       }
       renderResult(parsed, true);
     } catch (err) {
