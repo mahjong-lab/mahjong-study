@@ -780,16 +780,48 @@
             </div>
           </div>
 
-          <div class="bg-slate-100 rounded-lg p-2.5 text-xs text-slate-600">
-            ⚠️ <strong>例外（平和ロンだけ30符）</strong><br>
-            門前でも「ピンフのロンアガリ」だけは鳴き手と同じ（1000/2000/3900）になります。まずは上の2行だけ見れば実戦の8割OK！
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <h4 class="font-bold text-rose-900 text-sm mb-1">③ 満貫〜役満（5飜以上の大物一覧・子）</h4>
+            <p class="text-xs text-slate-600 mb-2">5飜以上は符計算いらず！飜数だけで点数が決まります。</p>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-rose-600">満貫（4〜5飜）</div>
+                <div class="font-black text-rose-700 text-sm">8,000</div>
+                <div class="text-[10px] text-slate-500">ツモ 2000・4000</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-orange-600">跳満（6〜7飜）</div>
+                <div class="font-black text-orange-700 text-sm">12,000</div>
+                <div class="text-[10px] text-slate-500">ツモ 3000・6000</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-amber-600">倍満（8〜10飜）</div>
+                <div class="font-black text-amber-700 text-sm">16,000</div>
+                <div class="text-[10px] text-slate-500">ツモ 4000・8000</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-purple-600">三倍満（11〜12飜）</div>
+                <div class="font-black text-purple-700 text-sm">24,000</div>
+                <div class="text-[10px] text-slate-500">ツモ 6000・12000</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-amber-300 col-span-2 sm:col-span-1">
+                <div class="text-[10px] font-bold text-amber-700">役満（13飜〜）</div>
+                <div class="font-black text-amber-800 text-sm">32,000</div>
+                <div class="text-[10px] text-slate-500">ツモ 8000・16000</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-100 rounded-lg p-2.5 text-xs text-slate-600 space-y-1">
+            <div>⚠️ <strong>例外①（平和ロンだけ30符）</strong>：門前でも「ピンフのロンアガリ」だけは鳴き手と同じ（1000 / 2000 / 3900）になります。</div>
+            <div>⚠️ <strong>例外②（七対子は25符固定）</strong>：2飜 <strong>1,600</strong> → 3飜 <strong>3,200</strong> → 4飜 <strong>6,400</strong>（5飜から満貫8,000）になります。</div>
           </div>
         </div>
 
         <!-- タブ4: 親・ツモ申告 -->
         <div id="tabParent" class="hidden space-y-4">
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <h4 class="font-bold text-amber-900 text-sm mb-1">① 親のロンアガリ（子の1.5倍！）</h4>
+            <h4 class="font-bold text-amber-900 text-sm mb-1">① 親のロンアガリ（1〜3飜・子の1.5倍！）</h4>
             <div class="grid grid-cols-4 gap-2 text-center text-xs mt-2">
               <div class="bg-white p-2 rounded border border-amber-200">
                 <div class="text-slate-400">1飜</div>
@@ -810,21 +842,56 @@
             </div>
           </div>
 
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <h4 class="font-bold text-rose-900 text-sm mb-1">② 親の満貫〜役満（ロン / ツモ一覧）</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs mt-2">
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-rose-600">満貫（4〜5飜）</div>
+                <div class="font-black text-rose-700 text-sm">12,000</div>
+                <div class="text-[10px] text-slate-500">4000オール</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-orange-600">跳満（6〜7飜）</div>
+                <div class="font-black text-orange-700 text-sm">18,000</div>
+                <div class="text-[10px] text-slate-500">6000オール</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-amber-600">倍満（8〜10飜）</div>
+                <div class="font-black text-amber-700 text-sm">24,000</div>
+                <div class="text-[10px] text-slate-500">8000オール</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-rose-200">
+                <div class="text-[10px] font-bold text-purple-600">三倍満（11〜12飜）</div>
+                <div class="font-black text-purple-700 text-sm">36,000</div>
+                <div class="text-[10px] text-slate-500">12000オール</div>
+              </div>
+              <div class="bg-white p-2 rounded border border-amber-300 col-span-2 sm:col-span-1">
+                <div class="text-[10px] font-bold text-amber-700">役満（13飜〜）</div>
+                <div class="font-black text-amber-800 text-sm">48,000</div>
+                <div class="text-[10px] text-slate-500">16000オール</div>
+              </div>
+            </div>
+          </div>
+
           <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
-            <h4 class="font-bold text-purple-900 text-sm mb-1">② ツモられたときのコール（リズムで言う！）</h4>
+            <h4 class="font-bold text-purple-900 text-sm mb-1">③ ツモったときのコール（リズムで言う！）</h4>
             <div class="space-y-2 mt-2 text-xs">
               <div class="bg-white p-2.5 rounded border border-purple-100">
                 <strong class="text-purple-900 block font-bold">親のツモ：「〇〇オール」</strong>
-                <span class="text-slate-600">3人全員から均等にもらいます。</span>
-                <div class="mt-1 text-slate-800 font-bold">1000オール / 2000オール / 4000オール（満貫）</div>
+                <span class="text-slate-600">子3人全員から均等にもらいます。</span>
+                <div class="mt-1 text-slate-800 font-bold">
+                  1000オール（2飜） / 2000オール（3飜） / 4000オール（満貫） / 6000オール（跳満） / 8000オール（倍満）
+                </div>
               </div>
               <div class="bg-white p-2.5 rounded border border-purple-100">
-                <strong class="text-purple-900 block font-bold">子のツモ：「親が多く払う」</strong>
-                <span class="text-slate-600">「大きい数字（親）・小さい数字（子）」の順でコール！</span>
+                <strong class="text-purple-900 block font-bold">子のツモ：「親が半分、子2人が1/4ずつ払う」</strong>
+                <span class="text-slate-600">「子払い・親払い（または親・子）」でコール！</span>
                 <div class="mt-1 text-slate-800 font-bold">
-                  ・2飜(2000点相当) → 「1000・500（セン・ゴヒャク）」<br>
-                  ・3飜(3900点相当) → 「2000・1000（ニセン・セン）」<br>
-                  ・満貫(8000点相当) → 「4000・2000（ヨンセン・ニセン）」
+                  ・2飜(2000点相当) → 「500・1000」<br>
+                  ・3飜(3900点相当) → 「1000・2000」<br>
+                  ・満貫(8000点相当) → 「2000・4000」<br>
+                  ・跳満(12000点相当) → 「3000・6000」<br>
+                  ・倍満(16000点相当) → 「4000・8000」
                 </div>
               </div>
             </div>
@@ -846,12 +913,12 @@
   </footer>
 
   <!-- モジュール読み込み -->
-  <script src="./js/shared/tile-renderer.js?v=20261120_v19"></script>
-  <script src="./js/shared/sound-engine.js?v=20261120_v19"></script>
-  <script src="./js/shared/term-dict.js?v=20261120_v19"></script>
-  <script src="./js/shared/share-helper.js?v=20261120_v19"></script>
-  <script src="./js/data/main-questions.js?v=20261120_v19"></script>
-  <script src="./js/main-app.js?v=20261120_v19"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261127_v21"></script>
+  <script src="./js/shared/sound-engine.js?v=20261127_v21"></script>
+  <script src="./js/shared/term-dict.js?v=20261127_v21"></script>
+  <script src="./js/shared/share-helper.js?v=20261127_v21"></script>
+  <script src="./js/data/main-questions.js?v=20261127_v21"></script>
+  <script src="./js/main-app.js?v=20261127_v21"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>
