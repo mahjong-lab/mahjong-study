@@ -290,6 +290,10 @@ const MahjongScorer = (function() {
     if (allIndices.every(isTerminal)) {
       yakumanList.push({ name: '清老頭（チンロウトウ）', han: 13 });
     }
+    const kantsuCount = allMentsu.filter(function(m) { return m.kind === 'kantsu'; }).length;
+    if (kantsuCount === 4) {
+      yakumanList.push({ name: '四槓子（スーカンツ）', han: 13 });
+    }
 
     if (yakumanList.length > 0) {
       const pay = calculatePayments(13, 30, true, ctx.isParent, isTsumo, ctx.kiriageMangan);
@@ -312,7 +316,12 @@ const MahjongScorer = (function() {
     const shuntsuList = allMentsu.filter(function(m) { return m.kind === 'shuntsu'; });
     const koutsuList = allMentsu.filter(function(m) { return m.kind === 'koutsu' || m.kind === 'kantsu'; });
 
-    if (isMenzen && ctx.isRiichi) {
+    if (isMenzen && ctx.isDoubleRiichi) {
+      yakuList.push({ name: 'ダブル立直（ダブリー）', han: 2 });
+      if (ctx.isIppatsu) {
+        yakuList.push({ name: '一発（イッパツ）', han: 1 });
+      }
+    } else if (isMenzen && ctx.isRiichi) {
       yakuList.push({ name: '立直（リーチ）', han: 1 });
       if (ctx.isIppatsu) {
         yakuList.push({ name: '一発（イッパツ）', han: 1 });
@@ -320,6 +329,15 @@ const MahjongScorer = (function() {
     }
     if (isMenzen && isTsumo) {
       yakuList.push({ name: '門前清自摸和（ツモ）', han: 1 });
+    }
+    if (ctx.isHaitei) {
+      yakuList.push({ name: isTsumo ? '海底摸月（ハイテイ）' : '河底撈魚（ホウテイ）', han: 1 });
+    }
+    if (isTsumo && ctx.isRinshan) {
+      yakuList.push({ name: '嶺上開花（リンシャン）', han: 1 });
+    }
+    if (!isTsumo && ctx.isChankan) {
+      yakuList.push({ name: '槍槓（チャンカン）', han: 1 });
     }
 
     // 断么九（タンヤオ）
@@ -370,6 +388,11 @@ const MahjongScorer = (function() {
     // 三暗刻
     if (ankouCount === 3) {
       yakuList.push({ name: '三暗刻（サンアンコウ）', han: 2 });
+    }
+
+    // 三槓子
+    if (kantsuCount === 3) {
+      yakuList.push({ name: '三槓子（サンカンツ）', han: 2 });
     }
 
     // 小三元
@@ -477,15 +500,15 @@ const MahjongScorer = (function() {
       if (pairIdx >= 31 && pairIdx <= 33) {
         rawFu += 2;
         fuBreakdown.push('役牌アタマ +2');
-      } else {
-        if (pairIdx === bakazeIdx) {
-          rawFu += 2;
-          fuBreakdown.push('場風アタマ +2');
-        }
-        if (pairIdx === jikazeIdx) {
-          rawFu += 2;
-          fuBreakdown.push('自風アタマ +2');
-        }
+      } else if (pairIdx === bakazeIdx && pairIdx === jikazeIdx) {
+        rawFu += 4;
+        fuBreakdown.push('連風牌アタマ +4');
+      } else if (pairIdx === bakazeIdx) {
+        rawFu += 2;
+        fuBreakdown.push('場風アタマ +2');
+      } else if (pairIdx === jikazeIdx) {
+        rawFu += 2;
+        fuBreakdown.push('自風アタマ +2');
       }
       allMentsu.forEach(function(m) {
         if (m.kind === 'shuntsu') return;
@@ -601,12 +624,21 @@ const MahjongScorer = (function() {
     }
 
     const yakuList = [{ name: '七対子（チートイツ）', han: 2 }];
-    if (ctx.isRiichi) {
+    if (ctx.isDoubleRiichi) {
+      yakuList.push({ name: 'ダブル立直（ダブリー）', han: 2 });
+      if (ctx.isIppatsu) yakuList.push({ name: '一発（イッパツ）', han: 1 });
+    } else if (ctx.isRiichi) {
       yakuList.push({ name: '立直（リーチ）', han: 1 });
       if (ctx.isIppatsu) yakuList.push({ name: '一発（イッパツ）', han: 1 });
     }
     if (ctx.isTsumo) {
       yakuList.push({ name: '門前清自摸和（ツモ）', han: 1 });
+    }
+    if (ctx.isHaitei) {
+      yakuList.push({ name: ctx.isTsumo ? '海底摸月（ハイテイ）' : '河底撈魚（ホウテイ）', han: 1 });
+    }
+    if (!ctx.isTsumo && ctx.isChankan) {
+      yakuList.push({ name: '槍槓（チャンカン）', han: 1 });
     }
     if (allIndices.every(function(x) { return !isYaochu(x); })) {
       yakuList.push({ name: '断么九（タンヤオ）', han: 1 });
@@ -671,6 +703,49 @@ const MahjongScorer = (function() {
   }
 
   /**
+   * 九蓮宝燈（チューレンポウトウ）チェック
+   */
+  function evaluateChuuren(counts, ctx) {
+    for (let s = 0; s < 3; s++) {
+      const base = s * 9;
+      let suitSum = 0;
+      let ok = true;
+      for (let i = 0; i < 34; i++) {
+        if (i >= base && i < base + 9) {
+          suitSum += counts[i];
+        } else if (counts[i] > 0) {
+          ok = false;
+          break;
+        }
+      }
+      if (!ok || suitSum !== 14) continue;
+      if (counts[base] < 3 || counts[base + 8] < 3) continue;
+      let middleOk = true;
+      for (let n = 1; n <= 7; n++) {
+        if (counts[base + n] < 1) {
+          middleOk = false;
+          break;
+        }
+      }
+      if (!middleOk) continue;
+      const pay = calculatePayments(13, 30, true, ctx.isParent, ctx.isTsumo, ctx.kiriageMangan);
+      return {
+        isValidAgari: true,
+        isYakuman: true,
+        yakuList: [{ name: '九蓮宝燈（チューレンポウトウ）', han: 13 }],
+        yakuHan: 13,
+        han: 13,
+        fu: 30,
+        fuBreakdown: ['役満（符計算不要）'],
+        scoreTitle: pay.scoreTitle,
+        scores: pay.scores,
+        activeTotal: pay.activeTotal
+      };
+    }
+    return null;
+  }
+
+  /**
    * メインエントリ: 手牌＋アガリ牌＋鳴き牌＋状況から完全計算
    */
   function score(params) {
@@ -715,7 +790,11 @@ const MahjongScorer = (function() {
       bakaze: p.bakaze || '1z',
       jikaze: p.jikaze || (p.isParent ? '1z' : '2z'),
       isRiichi: Boolean(p.isRiichi),
+      isDoubleRiichi: Boolean(p.isDoubleRiichi),
       isIppatsu: Boolean(p.isIppatsu),
+      isHaitei: Boolean(p.isHaitei),
+      isRinshan: Boolean(p.isRinshan),
+      isChankan: Boolean(p.isChankan),
       doraCount: doraCount,
       redDoraCount: redDoraCount,
       extraHan: Number(p.extraHan) || 0,
@@ -736,10 +815,11 @@ const MahjongScorer = (function() {
       };
     }
 
-    const counts = new Array(34).fill(0);
-    for (let i = 0; i < closedAll.length; i++) {
-      const idx = tileToIndex(closedAll[i]);
-      if (idx < 0) {
+    // 手牌＋アガリ牌＋鳴き牌すべての合算で同一牌5枚以上をチェック
+    const totalCounts = new Array(34).fill(0);
+    for (let k = 0; k < allRawTiles.length; k++) {
+      const tIdx = tileToIndex(allRawTiles[k]);
+      if (tIdx < 0) {
         return {
           isValidAgari: false,
           errorReason: '不正な牌コードが含まれています。',
@@ -748,11 +828,11 @@ const MahjongScorer = (function() {
           doraTiles: doraTargets
         };
       }
-      counts[idx]++;
-      if (counts[idx] > 4) {
+      totalCounts[tIdx]++;
+      if (totalCounts[tIdx] > 4) {
         return {
           isValidAgari: false,
-          errorReason: '同じ牌が5枚以上になっています。タップして修正してください。',
+          errorReason: '同じ牌が5枚以上（手牌＋鳴き）使われています。タップして修正してください。',
           han: 0, fu: 0, fuBreakdown: [], yakuList: [], scoreTitle: '未完成',
           scores: { childRon: 0, childTsumo: '---', parentRon: 0, parentTsumo: '---' },
           doraTiles: doraTargets
@@ -760,12 +840,21 @@ const MahjongScorer = (function() {
       }
     }
 
+    const counts = new Array(34).fill(0);
+    for (let i = 0; i < closedAll.length; i++) {
+      const idx = tileToIndex(closedAll[i]);
+      counts[idx]++;
+    }
+
     const candidates = [];
 
-    // 1) 門前14枚なら国士無双・七対子をチェック
+    // 1) 門前14枚なら国士無双・九蓮宝燈・七対子をチェック
     if (openMelds.length === 0) {
       const kokushi = evaluateKokushi(counts, ctx);
       if (kokushi) candidates.push(kokushi);
+
+      const chuuren = evaluateChuuren(counts, ctx);
+      if (chuuren) candidates.push(chuuren);
 
       const chiitoi = evaluateChiitoitsu(counts, ctx);
       if (chiitoi) candidates.push(chiitoi);

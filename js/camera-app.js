@@ -5,12 +5,12 @@
  */
 const CameraApp = (function() {
   const STORAGE_KEY = 'MAHJONG_GEMINI_API_KEY';
-  const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL_V2';
+  const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL_V3';
   const MODEL_CANDIDATES = [
-    'gemini-2.5-pro',
     'gemini-3-flash-preview',
     'gemini-2.5-flash',
-    'gemini-flash-latest'
+    'gemini-flash-latest',
+    'gemini-2.5-pro'
   ];
   const LOCATE_MODEL_CANDIDATES = [
     'gemini-3-flash-preview',
@@ -101,10 +101,17 @@ const CameraApp = (function() {
   let mainRawImg = null;
   let mainIsGuideCropped = false;
   let liveStream = null;
+  let activeScanToken = 0;
+  let activeAbortController = null;
   let currentScanData = null;
   let activePlayer = 'child';
   let activeWin = 'ron';
   let isRiichiActive = true;
+  let isDoubleRiichiActive = false;
+  let isIppatsuActive = false;
+  let isHaiteiActive = false;
+  let isRinshanActive = false;
+  let isChankanActive = false;
   let isKiriageMangan = true;
   let extraHanCount = 0;
   let honbaCount = 0;
@@ -339,6 +346,7 @@ const CameraApp = (function() {
       const reqPayload = buildPayloadForModel(payload, model, f);
       const start = Date.now();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (opts.trackAbort) activeAbortController = controller;
       const timerId = controller ? setTimeout(function() { controller.abort(); }, timeoutMs) : null;
       try {
         const fetchOpts = {
@@ -404,6 +412,9 @@ const CameraApp = (function() {
         return null;
       } finally {
         if (timerId) clearTimeout(timerId);
+        if (opts.trackAbort && activeAbortController === controller) {
+          activeAbortController = null;
+        }
       }
     }
 
@@ -478,6 +489,21 @@ const CameraApp = (function() {
     }
   }
 
+  function sortHandTiles(tiles) {
+    if (!Array.isArray(tiles)) return [];
+    const suitRank = { m: 0, p: 1, s: 2, z: 3 };
+    return tiles.slice().sort(function(a, b) {
+      const sa = suitRank[String(a || '').charAt(1)] ?? 9;
+      const sb = suitRank[String(b || '').charAt(1)] ?? 9;
+      if (sa !== sb) return sa - sb;
+      const naRaw = parseInt(String(a || '').charAt(0), 10);
+      const nbRaw = parseInt(String(b || '').charAt(0), 10);
+      const na = naRaw === 0 ? 5.1 : (Number.isFinite(naRaw) ? naRaw : 99);
+      const nb = nbRaw === 0 ? 5.1 : (Number.isFinite(nbRaw) ? nbRaw : 99);
+      return na - nb;
+    });
+  }
+
   function normalizeScanData(raw) {
     if (!raw) return null;
     if (raw._normalized) return raw;
@@ -500,7 +526,7 @@ const CameraApp = (function() {
     }
     // 13枚だけ写っていた場合（winTile === null）は無理に13枚目をアガリ牌へ移さない
 
-    copy.handTiles = tiles;
+    copy.handTiles = sortHandTiles(tiles);
     copy.winTile = winTile || null;
     copy.melds = melds;
     if (copy.doraIndicator === undefined) copy.doraIndicator = null;
@@ -741,6 +767,20 @@ const CameraApp = (function() {
     if (sEl) sEl.textContent = sub;
   }
 
+  function cancelScan() {
+    activeScanToken++;
+    if (activeAbortController) {
+      try { activeAbortController.abort(); } catch (e) {}
+      activeAbortController = null;
+    }
+    document.getElementById('loadingArea').classList.add('hidden');
+    if (mainBase64) {
+      document.getElementById('previewArea').classList.remove('hidden');
+    } else {
+      document.getElementById('uploadPrompt').classList.remove('hidden');
+    }
+  }
+
   async function executeScan() {
     if (!mainBase64) return;
     const apiKey = getApiKey();
@@ -750,6 +790,7 @@ const CameraApp = (function() {
       return;
     }
 
+    const myToken = ++activeScanToken;
     const totalStart = Date.now();
     document.getElementById('previewArea').classList.add('hidden');
     document.getElementById('loadingArea').classList.remove('hidden');
@@ -781,8 +822,9 @@ const CameraApp = (function() {
             temperature: 0.0,
             response_mime_type: 'application/json'
           }
-        }, { mode: 'fast', models: LOCATE_MODEL_CANDIDATES, timeoutMs: 12000 });
+        }, { mode: 'fast', models: LOCATE_MODEL_CANDIDATES, timeoutMs: 12000, trackAbort: true });
 
+        if (myToken !== activeScanToken) return;
         if (locRes && locRes.ok) {
           const locJson = JSON.parse(locRes.text.replace(/```json/g, '').replace(/```/g, '').trim());
           if (locJson && locJson.handBox) {
@@ -791,6 +833,8 @@ const CameraApp = (function() {
         }
       } catch (e) {}
     }
+
+    if (myToken !== activeScanToken) return;
 
     // Stage 2: 高解像度＋精密思考モードで1牌ずつ厳密認識（ガイド枠撮影時はここ1回だけで完了！）
     if (mainIsGuideCropped) {
@@ -820,8 +864,9 @@ const CameraApp = (function() {
         temperature: 0.0,
         response_mime_type: 'application/json'
       }
-    }, { mode: 'accurate', mediaResolution: 'MEDIA_RESOLUTION_HIGH', timeoutMs: 45000 });
+    }, { mode: 'accurate', mediaResolution: 'MEDIA_RESOLUTION_HIGH', timeoutMs: 45000, trackAbort: true });
 
+    if (myToken !== activeScanToken) return;
     document.getElementById('loadingArea').classList.add('hidden');
 
     if (!res.ok) {
@@ -900,6 +945,56 @@ const CameraApp = (function() {
     return null;
   }
 
+  function toggleMeldRedTile(mIdx, tIdx) {
+    if (!currentScanData || !Array.isArray(currentScanData.melds)) return;
+    const raw = currentScanData.melds[mIdx];
+    const meta = inferMeldMeta(raw);
+    const tile = meta.tiles[tIdx];
+    if (!tile || tile.length < 2) return;
+    const num = tile.charAt(0);
+    const suit = tile.charAt(1);
+    if ((num !== '5' && num !== '0') || suit === 'z') return;
+
+    const nextTiles = meta.tiles.slice();
+    if (num === '5') {
+      // 同スーツの赤5は1枚だけなので、同一鳴き内の他の赤5は通常5に戻してから切替
+      for (let i = 0; i < nextTiles.length; i++) {
+        if (nextTiles[i] === '0' + suit) nextTiles[i] = '5' + suit;
+      }
+      nextTiles[tIdx] = '0' + suit;
+    } else {
+      nextTiles[tIdx] = '5' + suit;
+    }
+    currentScanData.melds[mIdx] = { type: meta.type, tiles: nextTiles };
+    recalculateAndRender();
+  }
+
+  function toggleSituationYaku(key) {
+    const openMeldsExist = hasOpenMelds(currentScanData && currentScanData.melds);
+    if (key === 'ippatsu') {
+      if (openMeldsExist) return;
+      isIppatsuActive = !isIppatsuActive;
+      if (isIppatsuActive && !isRiichiActive && !isDoubleRiichiActive) {
+        isRiichiActive = true;
+      }
+    } else if (key === 'doubleRiichi') {
+      if (openMeldsExist) return;
+      isDoubleRiichiActive = !isDoubleRiichiActive;
+      if (isDoubleRiichiActive) isRiichiActive = true;
+    } else if (key === 'haitei') {
+      isHaiteiActive = !isHaiteiActive;
+    } else if (key === 'rinshan') {
+      if (activeWin !== 'tsumo') activeWin = 'tsumo';
+      isRinshanActive = !isRinshanActive;
+      if (isRinshanActive) isChankanActive = false;
+    } else if (key === 'chankan') {
+      if (activeWin !== 'ron') activeWin = 'ron';
+      isChankanActive = !isChankanActive;
+      if (isChankanActive) isRinshanActive = false;
+    }
+    recalculateAndRender();
+  }
+
   function removeMeld(idx) {
     if (!currentScanData || !Array.isArray(currentScanData.melds)) return;
     currentScanData.melds.splice(idx, 1);
@@ -910,6 +1005,7 @@ const CameraApp = (function() {
     if (!currentScanData || pickerTarget !== 'hand') return;
     if (pickerIndex >= 0 && pickerIndex < currentScanData.handTiles.length && currentScanData.handTiles.length > 1) {
       currentScanData.handTiles.splice(pickerIndex, 1);
+      currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
     }
     closePicker();
     recalculateAndRender();
@@ -917,19 +1013,52 @@ const CameraApp = (function() {
 
   function syncOptionButtonsUI() {
     const openMeldsExist = hasOpenMelds(currentScanData && currentScanData.melds);
-    if (openMeldsExist) isRiichiActive = false;
+    if (openMeldsExist) {
+      isRiichiActive = false;
+      isDoubleRiichiActive = false;
+      isIppatsuActive = false;
+    }
+    if (!isRiichiActive && !isDoubleRiichiActive) {
+      isIppatsuActive = false;
+    }
+    if (activeWin !== 'tsumo') isRinshanActive = false;
+    if (activeWin !== 'ron') isChankanActive = false;
 
     const btnROn = document.getElementById('btnRiichiOn');
     const btnROff = document.getElementById('btnRiichiOff');
     if (btnROn && btnROff) {
       btnROn.disabled = Boolean(openMeldsExist);
-      btnROn.className = isRiichiActive
+      btnROn.className = (isRiichiActive || isDoubleRiichiActive)
         ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer'
         : ('px-2 py-0.5 rounded font-bold text-slate-400 transition ' + (openMeldsExist ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'));
-      btnROff.className = !isRiichiActive
+      btnROff.className = !(isRiichiActive || isDoubleRiichiActive)
         ? 'px-2 py-0.5 rounded font-bold bg-slate-600 text-white transition cursor-pointer'
         : 'px-2 py-0.5 rounded font-bold text-slate-400 transition cursor-pointer';
     }
+
+    const tabRon = document.getElementById('tabRon');
+    const tabTsumo = document.getElementById('tabTsumo');
+    if (tabRon && tabTsumo) {
+      tabRon.className = activeWin === 'ron' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+      tabTsumo.className = activeWin === 'tsumo' ? 'flex-1 py-1.5 font-bold text-xs rounded-md bg-teal-500 text-slate-950 shadow transition cursor-pointer' : 'flex-1 py-1.5 font-bold text-xs rounded-md text-slate-400 transition cursor-pointer';
+    }
+
+    const sitBtns = [
+      { id: 'btnSitIppatsu', on: isIppatsuActive, disabled: openMeldsExist },
+      { id: 'btnSitHaitei', on: isHaiteiActive, disabled: false, label: activeWin === 'tsumo' ? '海底ツモ' : '河底ロン' },
+      { id: 'btnSitRinshan', on: isRinshanActive, disabled: false },
+      { id: 'btnSitChankan', on: isChankanActive, disabled: false },
+      { id: 'btnSitDoubleRiichi', on: isDoubleRiichiActive, disabled: openMeldsExist }
+    ];
+    sitBtns.forEach(function(item) {
+      const el = document.getElementById(item.id);
+      if (!el) return;
+      if (item.label) el.textContent = item.label;
+      el.disabled = Boolean(item.disabled);
+      el.className = item.on
+        ? 'px-2 py-0.5 rounded-full font-bold bg-amber-500 text-slate-950 border border-amber-300 shadow transition cursor-pointer'
+        : ('px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition ' + (item.disabled ? 'opacity-35 cursor-not-allowed' : 'hover:text-slate-200 cursor-pointer'));
+    });
 
     const meldCount = (currentScanData && Array.isArray(currentScanData.melds)) ? currentScanData.melds.length : 0;
     ['btnAddPon', 'btnAddChi', 'btnAddMinkan', 'btnAddAnkan'].forEach(function(id) {
@@ -952,6 +1081,11 @@ const CameraApp = (function() {
   function renderResult(data, shouldScroll) {
     currentScanData = normalizeScanData(data);
     extraHanCount = 0;
+    isDoubleRiichiActive = false;
+    isIppatsuActive = false;
+    isHaiteiActive = false;
+    isRinshanActive = false;
+    isChankanActive = false;
     if (typeof data.isRiichi === 'boolean') {
       isRiichiActive = hasOpenMelds(currentScanData.melds) ? false : data.isRiichi;
     } else {
@@ -979,6 +1113,11 @@ const CameraApp = (function() {
           bakaze: currentBakaze,
           jikaze: currentJikaze,
           isRiichi: isRiichiActive,
+          isDoubleRiichi: isDoubleRiichiActive,
+          isIppatsu: isIppatsuActive,
+          isHaitei: isHaiteiActive,
+          isRinshan: isRinshanActive,
+          isChankan: isChankanActive,
           extraHan: extraHanCount,
           kiriageMangan: isKiriageMangan
         })
@@ -1073,8 +1212,14 @@ const CameraApp = (function() {
         tag.className = 'text-[9px] font-bold px-1 py-0.5 rounded ' + (meta.type === 'ankan' ? 'bg-indigo-800 text-indigo-100' : 'bg-emerald-800 text-emerald-100');
         tag.textContent = meta.label;
         mDiv.appendChild(tag);
-        meta.tiles.forEach(function(mTile) {
+        meta.tiles.forEach(function(mTile, tIdx) {
           const mSpan = document.createElement('span');
+          const isFiveToggleable = mTile && (mTile.charAt(0) === '5' || mTile.charAt(0) === '0') && mTile.charAt(1) !== 'z';
+          if (isFiveToggleable) {
+            mSpan.className = 'cursor-pointer hover:scale-110 active:scale-95 transition inline-block';
+            mSpan.title = 'タップで赤5 / 通常5を切替';
+            mSpan.onclick = function() { toggleMeldRedTile(mIdx, tIdx); };
+          }
           mSpan.innerHTML = renderTile(mTile, '', 'mj-tile-xs');
           mDiv.appendChild(mSpan);
         });
@@ -1256,6 +1401,10 @@ const CameraApp = (function() {
   function setRiichi(flag) {
     const openMeldsExist = hasOpenMelds(currentScanData && currentScanData.melds);
     isRiichiActive = openMeldsExist ? false : Boolean(flag);
+    if (!isRiichiActive) {
+      isDoubleRiichiActive = false;
+      isIppatsuActive = false;
+    }
     recalculateAndRender();
   }
 
@@ -1379,15 +1528,31 @@ const CameraApp = (function() {
           currentScanData.doraIndicator = code;
         } else if (pickerTarget === 'hand-add') {
           currentScanData.handTiles.push(code);
+          currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
         } else if (pickerTarget.indexOf('meld-') === 0) {
           const mType = pickerTarget.replace('meld-', '');
           const meldObj = buildMeldFromPick(mType, code);
           if (meldObj) {
             if (!Array.isArray(currentScanData.melds)) currentScanData.melds = [];
-            if (currentScanData.melds.length < 4) currentScanData.melds.push(meldObj);
+            if (currentScanData.melds.length < 4) {
+              currentScanData.melds.push(meldObj);
+              // 鳴き追加で手牌が上限（13 - 鳴き数×3）を超えた分を自動調整（一致牌優先→末尾）
+              const maxHand = Math.max(1, 13 - currentScanData.melds.length * 3);
+              const normOf = function(t) { return (t && t.charAt(0) === '0') ? ('5' + t.charAt(1)) : t; };
+              for (let mi = 0; mi < meldObj.tiles.length && currentScanData.handTiles.length > maxHand; mi++) {
+                const targetNorm = normOf(meldObj.tiles[mi]);
+                const foundIdx = currentScanData.handTiles.findIndex(function(ht) { return normOf(ht) === targetNorm; });
+                if (foundIdx !== -1) currentScanData.handTiles.splice(foundIdx, 1);
+              }
+              while (currentScanData.handTiles.length > maxHand) {
+                currentScanData.handTiles.pop();
+              }
+              currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
+            }
           }
         } else {
           currentScanData.handTiles[pickerIndex] = code;
+          currentScanData.handTiles = sortHandTiles(currentScanData.handTiles);
         }
         closePicker();
         recalculateAndRender();
@@ -1441,6 +1606,7 @@ const CameraApp = (function() {
     captureLiveFrame,
     loadSampleDemo,
     executeScan,
+    cancelScan,
     resetMainPhoto,
     resetAll,
     setPlayerType,
@@ -1448,6 +1614,8 @@ const CameraApp = (function() {
     setBakaze,
     setJikaze,
     setRiichi,
+    toggleSituationYaku,
+    toggleMeldRedTile,
     toggleKiriageMangan,
     changeExtraHan,
     changeHonba,

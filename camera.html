@@ -179,6 +179,11 @@
         <div class="inline-block animate-pulse-fast text-4xl">🀄</div>
         <h3 id="loadingStatusTitle" class="text-sm font-bold text-teal-400">高解像度・高精度モードでスキャン中…</h3>
         <p id="loadingStatusSub" class="text-xs text-slate-400">手牌を自動ズーム切り出しし、1牌ずつ精密カウントしています</p>
+        <div class="pt-1">
+          <button type="button" onclick="CameraApp.cancelScan()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 font-bold px-4 py-1.5 rounded-full transition cursor-pointer active:scale-95">
+            ✕ キャンセルして戻る
+          </button>
+        </div>
       </div>
     </div>
 
@@ -314,6 +319,16 @@
             <button id="btnJikazeSha" onclick="CameraApp.setJikaze('3z')" class="px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">西</button>
             <button id="btnJikazePei" onclick="CameraApp.setJikaze('4z')" class="px-1.5 py-0.5 rounded font-bold bg-slate-800 text-slate-400 transition cursor-pointer">北</button>
           </div>
+        </div>
+
+        <!-- 状況役（一発・海底/河底・嶺上・槍槓・ダブリー） -->
+        <div class="pt-1.5 border-t border-slate-800/80 flex items-center gap-1.5 flex-wrap text-[10px]">
+          <span class="text-slate-400 font-bold">状況役:</span>
+          <button type="button" id="btnSitIppatsu" onclick="CameraApp.toggleSituationYaku('ippatsu')" class="px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer">一発</button>
+          <button type="button" id="btnSitHaitei" onclick="CameraApp.toggleSituationYaku('haitei')" class="px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer">海底/河底</button>
+          <button type="button" id="btnSitRinshan" onclick="CameraApp.toggleSituationYaku('rinshan')" class="px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer">嶺上開花</button>
+          <button type="button" id="btnSitChankan" onclick="CameraApp.toggleSituationYaku('chankan')" class="px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer">槍槓</button>
+          <button type="button" id="btnSitDoubleRiichi" onclick="CameraApp.toggleSituationYaku('doubleRiichi')" class="px-2 py-0.5 rounded-full font-bold bg-slate-800 text-slate-400 border border-slate-700 transition cursor-pointer">ダブリー</button>
         </div>
       </div>
 
@@ -493,9 +508,9 @@
   </div>
 
   <!-- 共通モジュール -->
-  <script src="./js/shared/tile-renderer.js?v=20261127_v25"></script>
-  <script src="./js/shared/mahjong-scorer.js?v=20261127_v25"></script>
-  <script src="./js/camera-app.js?v=20261127_v25"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261128_v26"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261128_v26"></script>
+  <script src="./js/camera-app.js?v=20261128_v26"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>

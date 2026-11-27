@@ -2,7 +2,7 @@
  * Service Worker: 麻雀ファーストステップ & 麻雀トレーニングボード (sw.js)
  * キャッシュ戦略: Network-First (常に最新を取得し、オフライン時はキャッシュで起動)
  */
-const CACHE_NAME = 'mahjong-study-v20261127_v25';
+const CACHE_NAME = 'mahjong-study-v20261128_v26';
 const PRECACHE_ASSETS = [
   './',
   './camera.html',
@@ -68,6 +68,12 @@ self.addEventListener('fetch', (event) => {
         return caches.match(req).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
           if (req.mode === 'navigate') {
+            if (req.url.includes('camera.html')) {
+              return caches.match('./camera.html');
+            }
+            if (req.url.includes('index.html')) {
+              return caches.match('./index.html');
+            }
             return caches.match('./beginner.html');
           }
           return new Response('Offline', { status: 503, statusText: 'Offline' });
