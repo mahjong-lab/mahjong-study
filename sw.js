@@ -2,7 +2,7 @@
  * Service Worker: 麻雀ファーストステップ & 麻雀トレーニングボード (sw.js)
  * キャッシュ戦略: Network-First (常に最新を取得し、オフライン時はキャッシュで起動)
  */
-const CACHE_NAME = 'mahjong-study-v20261128_v28';
+const CACHE_NAME = 'mahjong-study-v20261128_v29';
 const PRECACHE_ASSETS = [
   './',
   './kanpe.html',
