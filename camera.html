@@ -212,8 +212,19 @@
           </div>
         </div>
 
-        <!-- 鳴き牌（副露）ブロック -->
-        <div id="meldsContainer" class="hidden flex items-center justify-center gap-2 pt-2 mt-2 border-t border-emerald-800/60 flex-wrap"></div>
+        <!-- 鳴き牌（副露）ブロック＆2タップ手動追加バー -->
+        <div class="pt-2 mt-2 border-t border-emerald-800/60 space-y-2">
+          <div id="meldsContainer" class="hidden flex items-center justify-center gap-2 flex-wrap"></div>
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <span class="text-[10px] font-bold text-emerald-300/90">鳴き追加:</span>
+            <div class="flex items-center gap-1 flex-wrap">
+              <button type="button" id="btnAddPon" onclick="CameraApp.openPicker('meld-pon', -1)" class="text-[10px] font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-600/70 px-2 py-1 rounded-md cursor-pointer active:scale-95 transition">＋ポン</button>
+              <button type="button" id="btnAddChi" onclick="CameraApp.openPicker('meld-chi', -1)" class="text-[10px] font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-600/70 px-2 py-1 rounded-md cursor-pointer active:scale-95 transition">＋チー</button>
+              <button type="button" id="btnAddMinkan" onclick="CameraApp.openPicker('meld-minkan', -1)" class="text-[10px] font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-600/70 px-2 py-1 rounded-md cursor-pointer active:scale-95 transition">＋明槓</button>
+              <button type="button" id="btnAddAnkan" onclick="CameraApp.openPicker('meld-ankan', -1)" class="text-[10px] font-bold bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-500/60 px-2 py-1 rounded-md cursor-pointer active:scale-95 transition">＋暗槓</button>
+            </div>
+          </div>
+        </div>
 
         <!-- 手動ドラ入力バー（＋/− で表ドラ・裏ドラを即加算 ＆ 表示牌指定も可） -->
         <div class="flex items-center justify-between gap-2 pt-2.5 mt-2 border-t border-emerald-800/60 text-xs flex-wrap">
@@ -364,7 +375,11 @@
         <h4 id="pickerModalTitle" class="font-bold text-sm text-white">正しい牌を選択してください</h4>
         <button type="button" onclick="CameraApp.closePicker()" class="text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
       </div>
+      <div id="pickerSubHint" class="hidden text-[11px] text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-lg px-2.5 py-1.5 leading-snug"></div>
       <div id="pickerGrid" class="grid grid-cols-9 gap-1 max-h-64 overflow-y-auto p-1 bg-slate-900 rounded-xl"></div>
+      <button type="button" id="btnDeleteHandTile" onclick="CameraApp.deleteEditingHandTile()" class="hidden w-full bg-rose-950 hover:bg-rose-900 text-rose-200 border border-rose-700/60 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
+        🗑️ この手牌を1枚削除する
+      </button>
       <button type="button" id="btnClearDora" onclick="CameraApp.clearDoraIndicator()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded-xl text-xs transition cursor-pointer">
         ドラ表示牌をなしにする
       </button>
@@ -478,9 +493,9 @@
   </div>
 
   <!-- 共通モジュール -->
-  <script src="./js/shared/tile-renderer.js?v=20261127_v24"></script>
-  <script src="./js/shared/mahjong-scorer.js?v=20261127_v24"></script>
-  <script src="./js/camera-app.js?v=20261127_v24"></script>
+  <script src="./js/shared/tile-renderer.js?v=20261127_v25"></script>
+  <script src="./js/shared/mahjong-scorer.js?v=20261127_v25"></script>
+  <script src="./js/camera-app.js?v=20261127_v25"></script>
 
   <!-- PWA Service Worker 登録 -->
   <script>

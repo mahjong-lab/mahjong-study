@@ -860,21 +860,85 @@ const CameraApp = (function() {
     renderResult(SAMPLE_RESULT, true);
   }
 
+  function hasOpenMelds(melds) {
+    if (!Array.isArray(melds) || melds.length === 0) return false;
+    return melds.some(function(m) {
+      return !(m && !Array.isArray(m) && m.type === 'ankan');
+    });
+  }
+
+  function inferMeldMeta(meldGroup) {
+    const tiles = Array.isArray(meldGroup) ? meldGroup.slice() : ((meldGroup && Array.isArray(meldGroup.tiles)) ? meldGroup.tiles.slice() : []);
+    let type = (!Array.isArray(meldGroup) && meldGroup && meldGroup.type) ? meldGroup.type : null;
+    if (!type) {
+      const norm = tiles.map(function(t) { return t && t.charAt(0) === '0' ? ('5' + t.charAt(1)) : t; });
+      if (tiles.length === 4) type = 'minkan';
+      else if (norm.length >= 3 && norm[0] === norm[1] && norm[1] === norm[2]) type = 'pon';
+      else type = 'chi';
+    }
+    const labelMap = { pon: 'ポン', chi: 'チー', minkan: '明槓', ankan: '暗槓' };
+    return { type: type, label: labelMap[type] || '鳴き', tiles: tiles };
+  }
+
+  function buildMeldFromPick(meldType, code) {
+    const norm = (code && code.charAt(0) === '0') ? ('5' + code.charAt(1)) : code;
+    if (meldType === 'pon') {
+      return { type: 'pon', tiles: [code, norm, norm] };
+    }
+    if (meldType === 'minkan') {
+      return { type: 'minkan', tiles: [code, norm, norm, norm] };
+    }
+    if (meldType === 'ankan') {
+      return { type: 'ankan', tiles: [code, norm, norm, norm] };
+    }
+    if (meldType === 'chi') {
+      const suit = norm.charAt(1);
+      const num = parseInt(norm.charAt(0), 10);
+      if (suit === 'z' || !Number.isFinite(num) || num < 1 || num > 7) return null;
+      return { type: 'chi', tiles: [num + suit, (num + 1) + suit, (num + 2) + suit] };
+    }
+    return null;
+  }
+
+  function removeMeld(idx) {
+    if (!currentScanData || !Array.isArray(currentScanData.melds)) return;
+    currentScanData.melds.splice(idx, 1);
+    recalculateAndRender();
+  }
+
+  function deleteEditingHandTile() {
+    if (!currentScanData || pickerTarget !== 'hand') return;
+    if (pickerIndex >= 0 && pickerIndex < currentScanData.handTiles.length && currentScanData.handTiles.length > 1) {
+      currentScanData.handTiles.splice(pickerIndex, 1);
+    }
+    closePicker();
+    recalculateAndRender();
+  }
+
   function syncOptionButtonsUI() {
-    const hasMelds = currentScanData && currentScanData.melds && currentScanData.melds.length > 0;
-    if (hasMelds) isRiichiActive = false;
+    const openMeldsExist = hasOpenMelds(currentScanData && currentScanData.melds);
+    if (openMeldsExist) isRiichiActive = false;
 
     const btnROn = document.getElementById('btnRiichiOn');
     const btnROff = document.getElementById('btnRiichiOff');
     if (btnROn && btnROff) {
-      btnROn.disabled = Boolean(hasMelds);
+      btnROn.disabled = Boolean(openMeldsExist);
       btnROn.className = isRiichiActive
         ? 'px-2 py-0.5 rounded font-bold bg-teal-600 text-white transition cursor-pointer'
-        : ('px-2 py-0.5 rounded font-bold text-slate-400 transition ' + (hasMelds ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'));
+        : ('px-2 py-0.5 rounded font-bold text-slate-400 transition ' + (openMeldsExist ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'));
       btnROff.className = !isRiichiActive
         ? 'px-2 py-0.5 rounded font-bold bg-slate-600 text-white transition cursor-pointer'
         : 'px-2 py-0.5 rounded font-bold text-slate-400 transition cursor-pointer';
     }
+
+    const meldCount = (currentScanData && Array.isArray(currentScanData.melds)) ? currentScanData.melds.length : 0;
+    ['btnAddPon', 'btnAddChi', 'btnAddMinkan', 'btnAddAnkan'].forEach(function(id) {
+      const b = document.getElementById(id);
+      if (b) {
+        b.disabled = meldCount >= 4;
+        b.classList.toggle('opacity-40', meldCount >= 4);
+      }
+    });
 
     const btnK = document.getElementById('btnKiriageToggle');
     if (btnK) {
@@ -889,9 +953,9 @@ const CameraApp = (function() {
     currentScanData = normalizeScanData(data);
     extraHanCount = 0;
     if (typeof data.isRiichi === 'boolean') {
-      isRiichiActive = data.isRiichi;
+      isRiichiActive = hasOpenMelds(currentScanData.melds) ? false : data.isRiichi;
     } else {
-      isRiichiActive = !(currentScanData.melds && currentScanData.melds.length > 0);
+      isRiichiActive = !hasOpenMelds(currentScanData.melds);
     }
     document.getElementById('resultCard').classList.remove('hidden');
     recalculateAndRender();
@@ -949,19 +1013,32 @@ const CameraApp = (function() {
     meldsBox.innerHTML = '';
 
     const handTiles = currentScanData.handTiles || [];
-    const hasMelds = currentScanData.melds && currentScanData.melds.length > 0;
-    document.getElementById('agariTypeLabel').textContent = hasMelds ? '鳴き手' : '門前';
+    const meldsArr = Array.isArray(currentScanData.melds) ? currentScanData.melds : [];
+    const openMeldsExist = hasOpenMelds(meldsArr);
+    document.getElementById('agariTypeLabel').textContent = openMeldsExist ? '鳴き手' : (meldsArr.length > 0 ? '門前(暗槓)' : '門前');
 
     const topCount = 7;
     handTiles.forEach(function(tile, idx) {
       const span = document.createElement('span');
       span.className = 'cursor-pointer hover:scale-105 active:scale-95 transition inline-block';
-      span.title = 'タップして牌を修正';
+      span.title = 'タップして牌を修正・削除';
       span.onclick = function() { openPicker('hand', idx); };
       span.innerHTML = renderTile(tile);
       if (idx < topCount) rowTop.appendChild(span);
       else rowBottom.appendChild(span);
     });
+
+    const expectedHandLen = Math.max(1, 13 - meldsArr.length * 3);
+    if (handTiles.length < expectedHandLen) {
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'w-[28px] sm:w-[34px] h-[40px] sm:h-[50px] rounded border border-dashed border-emerald-400/80 bg-emerald-900/60 hover:bg-emerald-800 text-emerald-200 text-xs font-black flex items-center justify-center cursor-pointer active:scale-95 transition';
+      addBtn.title = '不足している手牌を追加';
+      addBtn.textContent = '＋';
+      addBtn.onclick = function() { openPicker('hand-add', -1); };
+      if (handTiles.length < topCount) rowTop.appendChild(addBtn);
+      else rowBottom.appendChild(addBtn);
+    }
 
     const targetWinTile = currentScanData.winTile;
     if (winTileBox) {
@@ -986,17 +1063,28 @@ const CameraApp = (function() {
     const winLabel = document.getElementById('winTileTypeLabel');
     if (winLabel) winLabel.textContent = activeWin === 'ron' ? 'ロン牌 🎯' : 'ツモ牌 ✨';
 
-    if (hasMelds) {
+    if (meldsArr.length > 0) {
       meldsBox.classList.remove('hidden');
-      currentScanData.melds.forEach(function(meldGroup) {
-        const tilesArr = Array.isArray(meldGroup) ? meldGroup : (meldGroup.tiles || []);
+      meldsArr.forEach(function(meldGroup, mIdx) {
+        const meta = inferMeldMeta(meldGroup);
         const mDiv = document.createElement('div');
-        mDiv.className = 'flex items-center gap-0.5 bg-emerald-900/80 p-1 rounded-lg border border-emerald-700/60 shadow-sm';
-        tilesArr.forEach(function(mTile) {
+        mDiv.className = 'inline-flex items-center gap-1 ' + (meta.type === 'ankan' ? 'bg-indigo-950/80 border-indigo-500/60' : 'bg-emerald-900/80 border-emerald-700/70') + ' px-1.5 py-1 rounded-lg border shadow-sm';
+        const tag = document.createElement('span');
+        tag.className = 'text-[9px] font-bold px-1 py-0.5 rounded ' + (meta.type === 'ankan' ? 'bg-indigo-800 text-indigo-100' : 'bg-emerald-800 text-emerald-100');
+        tag.textContent = meta.label;
+        mDiv.appendChild(tag);
+        meta.tiles.forEach(function(mTile) {
           const mSpan = document.createElement('span');
-          mSpan.innerHTML = renderTile(mTile);
+          mSpan.innerHTML = renderTile(mTile, '', 'mj-tile-xs');
           mDiv.appendChild(mSpan);
         });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'ml-0.5 w-4 h-4 rounded-full bg-rose-900/90 hover:bg-rose-700 text-rose-100 text-[9px] font-bold flex items-center justify-center cursor-pointer';
+        delBtn.title = 'この鳴きを削除';
+        delBtn.textContent = '✕';
+        delBtn.onclick = function() { removeMeld(mIdx); };
+        mDiv.appendChild(delBtn);
         meldsBox.appendChild(mDiv);
       });
     } else {
@@ -1166,8 +1254,8 @@ const CameraApp = (function() {
   }
 
   function setRiichi(flag) {
-    const hasMelds = currentScanData && currentScanData.melds && currentScanData.melds.length > 0;
-    isRiichiActive = hasMelds ? false : Boolean(flag);
+    const openMeldsExist = hasOpenMelds(currentScanData && currentScanData.melds);
+    isRiichiActive = openMeldsExist ? false : Boolean(flag);
     recalculateAndRender();
   }
 
@@ -1239,25 +1327,68 @@ const CameraApp = (function() {
     pickerTarget = target;
     pickerIndex = idx;
     const titleEl = document.getElementById('pickerModalTitle');
+    const hintEl = document.getElementById('pickerSubHint');
     const clearBtn = document.getElementById('btnClearDora');
-    if (titleEl) {
-      if (target === 'dora') titleEl.textContent = 'ドラ表示牌を選択してください';
-      else if (target === 'win') titleEl.textContent = 'アガリ牌を選択してください';
-      else titleEl.textContent = '正しい牌を選択してください';
+    const delBtn = document.getElementById('btnDeleteHandTile');
+
+    const titleMap = {
+      dora: 'ドラ表示牌を選択してください',
+      win: 'アガリ牌を選択してください',
+      hand: '正しい牌を選択してください',
+      'hand-add': '追加する手牌を選択してください',
+      'meld-pon': 'ポンした牌を1枚選択（3枚組を追加）',
+      'meld-chi': 'チーの先頭の牌を選択（例: 4筒→4・5・6筒）',
+      'meld-minkan': '明槓した牌を1枚選択（4枚組を追加）',
+      'meld-ankan': '暗槓した牌を1枚選択（門前維持・4枚組）'
+    };
+    if (titleEl) titleEl.textContent = titleMap[target] || '牌を選択してください';
+    if (hintEl) {
+      if (target === 'meld-chi') {
+        hintEl.textContent = '順子のいちばん小さい数牌（1〜7）を1枚タップしてください。赤5を含む場合はドラ(表・裏)を＋1してください。';
+        hintEl.classList.remove('hidden');
+      } else if (target === 'meld-pon' || target === 'meld-minkan' || target === 'meld-ankan') {
+        hintEl.textContent = '赤5を含む場合は赤5牌（赤五萬/赤5筒/赤5索）を選ぶと自動で赤1枚入りになります。';
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
     }
     if (clearBtn) clearBtn.classList.toggle('hidden', target !== 'dora');
+    if (delBtn) delBtn.classList.toggle('hidden', !(target === 'hand' && currentScanData && currentScanData.handTiles.length > 1));
+
+    const candidates = (target === 'meld-chi')
+      ? ALL_TILES.filter(function(c) {
+          const suit = c.charAt(1);
+          const n = parseInt(c.charAt(0), 10);
+          return suit !== 'z' && n >= 1 && n <= 7;
+        })
+      : ALL_TILES;
 
     const grid = document.getElementById('pickerGrid');
     grid.innerHTML = '';
-    ALL_TILES.forEach(function(code) {
+    candidates.forEach(function(code) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'p-0.5 hover:scale-105 transition cursor-pointer flex justify-center';
       btn.innerHTML = renderTile(code);
       btn.onclick = function() {
-        if (pickerTarget === 'win') currentScanData.winTile = code;
-        else if (pickerTarget === 'dora') currentScanData.doraIndicator = code;
-        else currentScanData.handTiles[pickerIndex] = code;
+        if (!currentScanData) return;
+        if (pickerTarget === 'win') {
+          currentScanData.winTile = code;
+        } else if (pickerTarget === 'dora') {
+          currentScanData.doraIndicator = code;
+        } else if (pickerTarget === 'hand-add') {
+          currentScanData.handTiles.push(code);
+        } else if (pickerTarget.indexOf('meld-') === 0) {
+          const mType = pickerTarget.replace('meld-', '');
+          const meldObj = buildMeldFromPick(mType, code);
+          if (meldObj) {
+            if (!Array.isArray(currentScanData.melds)) currentScanData.melds = [];
+            if (currentScanData.melds.length < 4) currentScanData.melds.push(meldObj);
+          }
+        } else {
+          currentScanData.handTiles[pickerIndex] = code;
+        }
         closePicker();
         recalculateAndRender();
       };
@@ -1322,6 +1453,8 @@ const CameraApp = (function() {
     changeHonba,
     changeKyotaku,
     openPicker,
+    removeMeld,
+    deleteEditingHandTile,
     clearDoraIndicator,
     closePicker
   };
