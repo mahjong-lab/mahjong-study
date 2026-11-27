@@ -7,7 +7,7 @@
   <meta name="description" content="対局中に0.05秒で開いて1画面で読める、スマホ特化の超軽量麻雀点数・符・役カンペ。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
-  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v29">
+  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v30">
   <meta name="theme-color" content="#070b14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -182,6 +182,41 @@
       padding: 4px 9px;
       border-radius: 7px;
       cursor: pointer;
+    }
+    .fu-help-box {
+      background: #080e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 10.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .fu-help-box.hidden { display: none; }
+    .fh-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(36, 50, 74, 0.7);
+    }
+    .fh-row:last-child { padding-bottom: 0; border-bottom: 0; }
+    .fh-row b { color: var(--amber); font-size: 11px; }
+    .fh-ex {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .mtile.xs {
+      width: 17px;
+      height: 24px;
+      border-radius: 2.5px;
     }
 
     /* 点数テーブル */
@@ -534,9 +569,12 @@
         </div>
 
         <div id="fuAddonsBox">
-          <div class="fu-sec-lbl" style="margin-bottom:4px;">② あてはまるものだけタップ（複数回で個数UP）</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span class="fu-sec-lbl">② あてはまるものだけタップ（複数回で個数UP）</span>
+            <button id="btnFuHelp" type="button" class="fu-mini-btn" style="padding:2px 7px;font-size:10px;color:#5eead4;border-color:#0d9488;" onclick="Kanpe.toggleFuHelp()">❓ 意味・牌例</button>
+          </div>
           <div class="fu-chips">
-            <button id="fa-wait" type="button" class="fu-chip" onclick="Kanpe.toggleFuAddon('wait')">狭い待ち(+2)</button>
+            <button id="fa-wait" type="button" class="fu-chip" onclick="Kanpe.toggleFuAddon('wait')">嵌・辺・単騎(+2)</button>
             <button id="fa-head" type="button" class="fu-chip" onclick="Kanpe.toggleFuAddon('head')">役牌アタマ(+2)</button>
             <button id="fa-ankouMid" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankouMid')">暗刻2〜8(+4)</button>
             <button id="fa-ankouYao" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankouYao')">暗刻1・9・字(+8)</button>
@@ -546,6 +584,8 @@
             <button id="fa-ankan" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankan')">暗槓(+16)</button>
           </div>
         </div>
+
+        <div id="fuHelpBox" class="fu-help-box hidden"></div>
 
         <div class="fu-result-bar">
           <div>
@@ -613,6 +653,7 @@
 
       // ポチポチ符チェッカー状態
       let fuOpen = false;
+      let fuHelpOpen = false;
       let fuBase = 'menzenRon'; // menzenRon | menzenTsumo | open | pinfuTsumo | chiitoi
       const fuAdd = { wait: 0, head: 0, ankouMid: 0, ankouYao: 0, minkouMid: 0, minkouYao: 0, minkan: 0, ankan: 0 };
 
@@ -685,7 +726,7 @@
         9: [[12,12,'#15803d'],[22,12,'#dc2626'],[32,12,'#15803d'],[12,29,'#15803d'],[22,29,'#dc2626'],[32,29,'#15803d'],[12,46,'#15803d'],[22,46,'#dc2626'],[32,46,'#15803d']]
       };
 
-      function tileSvg(code, isLg) {
+      function tileSvg(code, sizeCls) {
         const n = parseInt(code.charAt(0), 10);
         const s = code.charAt(1);
         let g = '';
@@ -715,7 +756,8 @@
             g = '<text x="22" y="42" text-anchor="middle" font-size="30" font-weight="900" fill="' + hm.c + '">' + hm.t + '</text>';
           }
         }
-        return '<span class="mtile' + (isLg ? ' lg' : '') + '"><svg viewBox="0 0 44 60">' + g + '</svg></span>';
+        const cls = sizeCls === true ? ' lg' : (typeof sizeCls === 'string' && sizeCls ? (' ' + sizeCls) : '');
+        return '<span class="mtile' + cls + '"><svg viewBox="0 0 44 60">' + g + '</svg></span>';
       }
 
       function tileStrip(codes, isLg) {
@@ -778,7 +820,7 @@
         document.getElementById('fuAddonsBox').style.display = isFixed ? 'none' : 'block';
 
         const addonMeta = [
-          { k: 'wait', lbl: '狭い待ち(+2)' },
+          { k: 'wait', lbl: '嵌・辺・単騎(+2)' },
           { k: 'head', lbl: '役牌アタマ(+2)' },
           { k: 'ankouMid', lbl: '暗刻2〜8(+4)' },
           { k: 'ankouYao', lbl: '暗刻1・9・字(+8)' },
@@ -793,6 +835,8 @@
           el.className = 'fu-chip' + (cnt > 0 ? ' on-amber' : '');
           el.textContent = cnt > 1 ? (item.lbl + ' ×' + cnt) : item.lbl;
         });
+        document.getElementById('fuHelpBox').classList.toggle('hidden', !fuHelpOpen);
+        document.getElementById('btnFuHelp').textContent = fuHelpOpen ? '✕ 意味を閉じる' : '❓ 意味・牌例';
         document.getElementById('fuResMain').textContent = '▶ ' + fuCalc.fu + '符';
         document.getElementById('fuResSub').textContent = fuCalc.fu >= 60
           ? ('（' + fuCalc.label + '・3飜以上は満貫！）')
@@ -859,6 +903,34 @@
         const plusBtn = document.getElementById('btnHPlus');
         plusBtn.textContent = honba >= 4 ? (honba + '本') : '＋';
         plusBtn.className = honba >= 4 ? 'active-honba' : '';
+      }
+
+      function renderFuHelpOnce() {
+        const xs = function(arr) { return tileStrip(arr, 'xs'); };
+        document.getElementById('fuHelpBox').innerHTML =
+          '<div class="fh-row">' +
+            '<b>嵌・辺・単騎（+2符）＝ アガリ牌が1種類だけの待ち</b>' +
+            '<div class="fh-ex"><span>嵌張(間):</span>' + xs(['4p','6p']) + '<span>→</span>' + xs(['5p']) +
+              '<span>／ 辺張(端):</span>' + xs(['1m','2m']) + '<span>→</span>' + xs(['3m']) +
+              '<span>／ 単騎(頭):</span>' + xs(['1z']) + '<span>→</span>' + xs(['1z']) + '</div>' +
+            '<div style="font-size:9.5px;color:#94a3b8;">※両面待ち（4・5で3・6待ち）やシャンポン待ちは0符なので押しません</div>' +
+          '</div>' +
+          '<div class="fh-row">' +
+            '<b>役牌アタマ（+2符）</b>' +
+            '<div class="fh-ex">' + xs(['5z','5z']) + xs(['6z','6z']) + xs(['7z','7z']) + '<span>または今の場風・自風がアタマ(2枚)</span></div>' +
+          '</div>' +
+          '<div class="fh-row">' +
+            '<b>暗刻（+4 / +8符）＝ 鳴かずに自分で揃えた3枚組</b>' +
+            '<div class="fh-ex"><span>2〜8(+4):</span>' + xs(['3s','3s','3s']) + '<span>／ 1・9・字(+8):</span>' + xs(['1m','1m','1m']) + '</div>' +
+          '</div>' +
+          '<div class="fh-row">' +
+            '<b>明刻（+2 / +4符）＝ ポンした（またはロンで完成した）3枚組</b>' +
+            '<div class="fh-ex"><span>2〜8は+2符 ／ 1・9・字は+4符</span></div>' +
+          '</div>' +
+          '<div class="fh-row">' +
+            '<b>明槓（+8符） / 暗槓（+16符）＝ 4枚組のカン</b>' +
+            '<div class="fh-ex"><span>鳴きカンが明槓、手内カンが暗槓（※1・9・字のカンは2倍なので2回タップ）</span></div>' +
+          '</div>';
       }
 
       function renderYakuOnce() {
@@ -944,6 +1016,7 @@
       function setHonba(h) { honba = h; renderScore(); }
       function bumpHonba() { honba = honba >= 8 ? 0 : (honba < 4 ? 4 : honba + 1); renderScore(); }
       function toggleFuDrawer() { fuOpen = !fuOpen; renderScore(); }
+      function toggleFuHelp() { fuHelpOpen = !fuHelpOpen; renderScore(); }
       function setFuBase(b) { fuBase = b; renderScore(); }
       function toggleFuAddon(k) { fuAdd[k] = fuAdd[k] ? 0 : 1; renderScore(); }
       function cycleFuAddon(k) { fuAdd[k] = (fuAdd[k] + 1) % 4; renderScore(); }
@@ -974,13 +1047,14 @@
         });
       }
 
+      renderFuHelpOnce();
       renderYakuOnce();
       renderScore();
       requestWakeLock();
 
       return {
         setRole, setHonba, bumpHonba, setTab,
-        toggleFuDrawer, setFuBase, toggleFuAddon, cycleFuAddon, resetFu,
+        toggleFuDrawer, toggleFuHelp, setFuBase, toggleFuAddon, cycleFuAddon, resetFu,
         _computeFu: computeFu, _ROWS: ROWS, _LIMITS: LIMITS
       };
     })();
