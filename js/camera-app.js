@@ -5,10 +5,13 @@
  */
 const CameraApp = (function() {
   const STORAGE_KEY = 'MAHJONG_GEMINI_API_KEY';
+  const ACTIVE_MODEL_STORAGE_KEY = 'MAHJONG_GEMINI_ACTIVE_MODEL';
   const MODEL_CANDIDATES = [
-    'gemini-2.5-flash',
     'gemini-flash-latest',
-    'gemini-2.0-flash'
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-3-flash-preview',
+    'gemini-2.5-flash'
   ];
 
   const ALL_TILES = [
@@ -183,11 +186,79 @@ const CameraApp = (function() {
     }
   }
 
+  function extractApiErrorMessage(text) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.error && parsed.error.message) {
+        return parsed.error.message;
+      }
+    } catch (e) {}
+    return String(text || '').substring(0, 140);
+  }
+
+  function isInvalidKeyError(status, msg) {
+    if (status !== 400 && status !== 403) return false;
+    const lower = String(msg || '').toLowerCase();
+    return lower.includes('api key') || lower.includes('api_key') || lower.includes('permission') || lower.includes('unregistered');
+  }
+
+  async function discoverAvailableModels(apiKey) {
+    try {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+      const resp = await fetch(url);
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      const models = Array.isArray(data.models) ? data.models : [];
+      const usable = models
+        .filter(function(m) {
+          if (!m || !m.name) return false;
+          const methods = m.supportedGenerationMethods || [];
+          if (!methods.includes('generateContent')) return false;
+          const id = m.name.replace(/^models\//, '').toLowerCase();
+          if (!id.startsWith('gemini-')) return false;
+          if (id.includes('embedding') || id.includes('tts') || id.includes('image') || id.includes('audio') || id.includes('aqa') || id.includes('veo') || id.includes('learnlm')) return false;
+          return true;
+        })
+        .map(function(m) { return m.name.replace(/^models\//, ''); });
+
+      // Flash最新系を優先して並べ替え
+      usable.sort(function(a, b) {
+        const score = function(id) {
+          let s = 0;
+          if (id.includes('flash')) s += 100;
+          if (id.includes('latest')) s += 40;
+          if (id.includes('lite')) s -= 10;
+          if (id.includes('pro')) s += 20;
+          if (id.includes('exp')) s -= 20;
+          const ver = id.match(/gemini-(\d+(?:\.\d+)?)/);
+          if (ver) s += parseFloat(ver[1]) * 10;
+          return s;
+        };
+        return score(b) - score(a);
+      });
+      return usable;
+    } catch (e) {
+      return [];
+    }
+  }
+
   async function callGemini(apiKey, payload) {
-    let lastError = '';
-    for (let i = 0; i < MODEL_CANDIDATES.length; i++) {
-      const model = MODEL_CANDIDATES[i];
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
+    const errors = [];
+    const tried = new Set();
+
+    const tryList = [];
+    try {
+      const cachedModel = (localStorage.getItem(ACTIVE_MODEL_STORAGE_KEY) || '').trim();
+      if (cachedModel) tryList.push(cachedModel);
+    } catch (e) {}
+    MODEL_CANDIDATES.forEach(function(m) {
+      if (!tryList.includes(m)) tryList.push(m);
+    });
+
+    async function tryModel(model) {
+      if (tried.has(model)) return null;
+      tried.add(model);
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
       const start = Date.now();
       try {
         const resp = await fetch(url, {
@@ -197,31 +268,66 @@ const CameraApp = (function() {
         });
         const elapsed = Date.now() - start;
         const text = await resp.text();
-        if (resp.status === 429) {
-          return {
-            ok: false,
-            error: 'Google AIの無料利用上限に達しました。1分ほど待ってからもう一度お試しください。（課金は発生しません）'
-          };
-        }
-        if (resp.status === 400 || resp.status === 403) {
-          lastError = 'HTTP ' + resp.status + ': APIキーが無効か権限エラーです。キーを再確認してください。';
-          continue;
-        }
         if (resp.ok) {
           const data = JSON.parse(text);
           const candidate = data.candidates && data.candidates[0];
           const replyText = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
           if (replyText) {
+            try { localStorage.setItem(ACTIVE_MODEL_STORAGE_KEY, model); } catch (e) {}
             return { ok: true, model: model, elapsed: elapsed, text: replyText };
           }
-        } else {
-          lastError = 'HTTP ' + resp.status + ': ' + text.substring(0, 140);
+          errors.push(model + ': 空の応答');
+          return null;
         }
+        const msg = extractApiErrorMessage(text);
+        if (isInvalidKeyError(resp.status, msg)) {
+          return {
+            ok: false,
+            fatal: true,
+            error: 'APIキーが無効または権限エラーです（HTTP ' + resp.status + '）: ' + msg
+          };
+        }
+        if (resp.status === 429) {
+          errors.push(model + ': 無料枠上限(429)');
+          return null;
+        }
+        errors.push(model + ': HTTP ' + resp.status + ' (' + msg.substring(0, 80) + ')');
+        return null;
       } catch (err) {
-        lastError = err.toString();
+        errors.push(model + ': ' + err.toString());
+        return null;
       }
     }
-    return { ok: false, error: lastError || 'AIモデルへの接続に失敗しました。' };
+
+    // 1) 固定候補リストを順に試行
+    for (let i = 0; i < tryList.length; i++) {
+      const r = await tryModel(tryList[i]);
+      if (r && (r.ok || r.fatal)) return r;
+    }
+
+    // 2) 全候補が通らなかった場合は /v1beta/models から利用可能な最新モデルを自動検出して試行
+    const discovered = await discoverAvailableModels(apiKey);
+    let extraTried = 0;
+    for (let j = 0; j < discovered.length && extraTried < 4; j++) {
+      if (tried.has(discovered[j])) continue;
+      extraTried++;
+      const r = await tryModel(discovered[j]);
+      if (r && (r.ok || r.fatal)) return r;
+    }
+
+    if (errors.length > 0 && errors.every(function(e) { return e.includes('429'); })) {
+      return {
+        ok: false,
+        error: 'Google AIの無料利用上限に達しました。1分ほど待ってからもう一度お試しください。（課金は発生しません）'
+      };
+    }
+
+    return {
+      ok: false,
+      error: errors.length > 0
+        ? ('接続失敗:\n' + errors.slice(0, 4).join('\n'))
+        : 'AIモデルへの接続に失敗しました。'
+    };
   }
 
   async function runAiConnectionTest() {
