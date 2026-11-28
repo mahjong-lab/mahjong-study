@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>麻雀カンペ</title>
-  <meta name="description" content="対局中に0.05秒で開いて1画面で読める、スマホ特化の超軽量麻雀点数・符・役カンペ。">
+  <meta name="description" content="対局中に0.05秒で開いてタップだけで点数計算・点数表・役牌例が確認できる、スマホ特化の超軽量麻雀カンペ。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
-  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v30">
+  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v31">
   <meta name="theme-color" content="#070b14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,6 +23,7 @@
       --teal: #2dd4bf;
       --amber: #fbbf24;
       --amber-bg: #2f230a;
+      --rose: #fb7185;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -49,41 +50,26 @@
       margin: 0 auto;
       padding-top: env(safe-area-inset-top);
     }
-    .view {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 6px 6px 10px;
-    }
-    .view.hidden { display: none; }
 
-    /* 点数表ビュー */
-    .score-view {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .status-strip {
+    /* トップバー */
+    .topbar {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 4px 6px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 800;
+      padding: 5px 8px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
     }
-    .status-player {
+    .top-left {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       min-width: 0;
     }
     .pill-role {
-      padding: 2px 7px;
+      padding: 3px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 900;
@@ -94,92 +80,304 @@
     .pill-honba {
       color: var(--amber);
       font-size: 11px;
+      font-weight: 900;
       white-space: nowrap;
     }
-    .btn-fu-toggle {
+    .btn-cam-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
       border: 1px solid #0d9488;
       background: #0f2e2e;
       color: #5eead4;
       font-size: 11px;
       font-weight: 900;
-      padding: 4px 9px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .view {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 7px 14px;
+    }
+    .view.hidden { display: none; }
+
+    /* ===== タブ1: タップ点数計算 ===== */
+    .calc-view {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .result-card {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      background: linear-gradient(180deg, #102033 0%, #0d1626 100%);
+      border: 1.5px solid #0d9488;
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+    }
+    .result-card.is-limit {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, #2b1f09 0%, #17120a 100%);
+    }
+    .result-card.is-empty {
+      border-color: var(--border);
+      background: var(--panel);
+    }
+    .res-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .res-meta {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--teal);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .res-meta.amber { color: var(--amber); }
+    .res-badge {
+      padding: 1px 6px;
       border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      background: rgba(45, 212, 191, 0.16);
+      color: #99f6e4;
+    }
+    .res-badge.limit {
+      background: rgba(251, 191, 36, 0.22);
+      color: #fde68a;
+    }
+    .btn-reset-sm {
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn-fu-toggle.open {
-      background: var(--amber);
-      border-color: #fde68a;
-      color: #1c1917;
+    .res-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .res-score {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .res-score.honba-on { color: var(--amber); }
+    .res-call {
+      font-size: 11px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .res-empty-msg {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .res-warn {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--rose);
+      margin-top: 2px;
     }
 
-    /* ポチポチ符チェッカー（折り畳み） */
-    .fu-drawer {
-      background: #0d1626;
-      border: 1.5px solid #0d9488;
+    /* 計算セクションカード */
+    .c-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .fu-drawer.hidden { display: none; }
-    .fu-sec-lbl {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--muted);
-    }
-    .fu-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .fu-chip {
-      border: 1px solid var(--border);
-      background: var(--panel2);
-      color: #cbd5e1;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 8px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .fu-chip.on {
-      background: var(--teal);
-      border-color: #99f6e4;
-      color: #042f2e;
-    }
-    .fu-chip.on-amber {
-      background: var(--amber);
-      border-color: #fde68a;
-      color: #1c1917;
-    }
-    .fu-result-bar {
+    .c-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding-top: 5px;
-      border-top: 1px solid var(--border);
-    }
-    .fu-res-text {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 900;
-      color: var(--amber);
-    }
-    .fu-res-sub {
-      font-size: 10px;
-      font-weight: 700;
       color: var(--muted);
-      margin-left: 4px;
     }
-    .fu-mini-btn {
+    .c-hd b { color: var(--amber); }
+    .sit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .seg {
+      display: flex;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 7px 2px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .seg button.active-teal { background: var(--teal); color: #042f2e; }
+    .seg button.active-amber { background: var(--amber); color: #1c1917; }
+    .seg button.active-child { background: var(--teal); color: #042f2e; }
+    .seg button.active-parent { background: var(--amber); color: #1c1917; }
+    .seg button.active-honba { background: #334155; color: var(--amber); }
+
+    /* ドラカウンター */
+    .dora-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(36, 50, 74, 0.7);
+    }
+    .dora-lbl {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .dora-lbl small {
+      display: block;
+      font-size: 9.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .dora-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dora-btn {
+      width: 34px;
+      height: 32px;
       border: 1px solid var(--border);
       background: var(--panel2);
       color: var(--text);
-      font-size: 11px;
+      font-size: 17px;
+      font-weight: 900;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dora-btn:active { background: #26354d; }
+    .dora-val {
+      min-width: 44px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+    .dora-val.zero { color: var(--muted); }
+
+    /* 役チップ */
+    .ygrp-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--amber);
+      margin-top: 2px;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .y-chip {
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: #dbeafe;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 4px 9px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.1;
+    }
+    .y-chip .h-tag {
+      font-size: 9.5px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+    .y-chip.on {
+      background: var(--teal);
+      border-color: #99f6e4;
+      color: #042f2e;
+    }
+    .y-chip.on .h-tag { color: #064e3b; }
+    .y-chip.on-amber {
+      background: var(--amber);
+      border-color: #fde68a;
+      color: #1c1917;
+    }
+    .y-chip.on-amber .h-tag { color: #451a03; }
+    .y-chip.on-ym {
+      background: #e11d48;
+      border-color: #fda4af;
+      color: #fff1f2;
+    }
+    .y-chip.on-ym .h-tag { color: #ffe4e6; }
+    .y-chip.disabled {
+      opacity: 0.34;
+      pointer-events: none;
+    }
+
+    /* 符チップ & 解説ボックス */
+    .fu-fixed-note {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--teal);
+      background: rgba(19, 78, 74, 0.35);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 8px;
+      padding: 7px 9px;
+      text-align: center;
+    }
+    .fu-mini-btn {
+      border: 1px solid #0d9488;
+      background: #0f2e2e;
+      color: #5eead4;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
       border-radius: 7px;
       cursor: pointer;
     }
@@ -213,13 +411,13 @@
       font-size: 10px;
       color: var(--muted);
     }
-    .mtile.xs {
-      width: 17px;
-      height: 24px;
-      border-radius: 2.5px;
-    }
 
-    /* 点数テーブル */
+    /* ===== タブ2: 点数・符表 ===== */
+    .score-view {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
     table.stbl {
       width: 100%;
       border-collapse: separate;
@@ -247,13 +445,10 @@
       text-align: left;
       padding: 5px 5px;
     }
-    table.stbl tr.row-hi td {
+    table.stbl td.cell-hi {
       border-color: var(--amber);
-      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.55);
-      background: #1f1b0d;
-    }
-    table.stbl tr.row-hi td.fu-cell {
-      background: #3a2b09;
+      box-shadow: inset 0 0 0 1.5px var(--amber);
+      background: #2f230a !important;
     }
     .fu-num {
       display: block;
@@ -334,13 +529,25 @@
     .limit-card.c-b { border-color: #9f1239; background: #230f18; }
     .limit-card.c-s { border-color: #6b21a8; background: #1d1029; }
     .limit-card.c-y { border-color: #eab308; background: #261e07; }
+    .limit-card.card-hi {
+      box-shadow: inset 0 0 0 2px var(--amber);
+      border-color: var(--amber);
+    }
     .l-name { font-size: 11px; font-weight: 900; color: var(--amber); line-height: 1.1; }
     .l-han { font-size: 9px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
     .l-ron { font-size: 13.5px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.15; }
     .l-ron.honba-on { color: var(--amber); }
     .l-tsumo { font-size: 9.5px; font-weight: 800; color: var(--teal); margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.1; }
 
-    /* ミニSVG牌 */
+    .ref-title {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--teal);
+      margin-top: 4px;
+      padding-left: 2px;
+    }
+
+    /* ===== ミニSVG牌 ===== */
     .t-strip {
       display: inline-flex;
       align-items: center;
@@ -358,6 +565,11 @@
       flex-shrink: 0;
       overflow: hidden;
     }
+    .mtile.xs {
+      width: 17px;
+      height: 24px;
+      border-radius: 2.5px;
+    }
     .mtile.lg {
       width: 26px;
       height: 36px;
@@ -369,7 +581,7 @@
       display: block;
     }
 
-    /* 役牌ビジュアルカード */
+    /* ===== タブ3: 役牌ビジュアル ＋ 役一覧 ===== */
     .yakuhai-hero {
       background: linear-gradient(180deg, #10242a 0%, #0f172a 100%);
       border: 1.5px solid #0d9488;
@@ -386,29 +598,12 @@
       align-items: center;
       justify-content: space-between;
     }
-    .yh-sub {
-      font-size: 10px;
-      color: var(--amber);
-      font-weight: 800;
-    }
-    .yh-group {
-      margin-bottom: 6px;
-    }
+    .yh-sub { font-size: 10px; color: var(--amber); font-weight: 800; }
+    .yh-group { margin-bottom: 6px; }
     .yh-group:last-child { margin-bottom: 0; }
-    .yh-lbl {
-      font-size: 10px;
-      font-weight: 800;
-      color: #cbd5e1;
-      margin-bottom: 4px;
-    }
-    .yh-cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-    }
-    .yh-cards.winds {
-      grid-template-columns: repeat(4, 1fr);
-    }
+    .yh-lbl { font-size: 10px; font-weight: 800; color: #cbd5e1; margin-bottom: 4px; }
+    .yh-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .yh-cards.winds { grid-template-columns: repeat(4, 1fr); }
     .yh-box {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
@@ -420,12 +615,7 @@
       align-items: center;
       gap: 3px;
     }
-    .yh-box span.yh-cap {
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #e2e8f0;
-      line-height: 1.15;
-    }
+    .yh-box span.yh-cap { font-size: 9.5px; font-weight: 800; color: #e2e8f0; line-height: 1.15; }
     .yh-note {
       margin-top: 5px;
       font-size: 10px;
@@ -438,7 +628,6 @@
       text-align: center;
     }
 
-    /* 役一覧ビュー */
     .yaku-sec { margin-bottom: 10px; }
     .yaku-hd {
       display: flex;
@@ -461,12 +650,7 @@
       flex-direction: column;
       gap: 4px;
     }
-    .y-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
+    .y-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .y-name { font-size: 13px; font-weight: 800; color: var(--text); }
     .y-right { display: inline-flex; align-items: center; gap: 5px; }
     .y-desc { font-size: 10.5px; color: var(--muted); font-weight: 600; }
@@ -476,7 +660,7 @@
     .t-kui { background: #78350f; color: #fde68a; }
     .t-ym  { background: #881337; color: #fecdd3; }
 
-    /* 親指操作ドック */
+    /* ===== 親指操作ドック ===== */
     .dock {
       flex-shrink: 0;
       background: #0b1120;
@@ -488,47 +672,25 @@
     }
     .ctrl-bar {
       display: grid;
-      grid-template-columns: 1.15fr 1.85fr;
+      grid-template-columns: 1.1fr 1.9fr;
       gap: 6px;
     }
     .ctrl-bar.hidden { display: none; }
-    .seg {
-      display: flex;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .seg button {
-      flex: 1;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 900;
-      padding: 8px 2px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .seg button.active-child { background: var(--teal); color: #042f2e; }
-    .seg button.active-parent { background: var(--amber); color: #1c1917; }
-    .seg button.active-honba { background: #334155; color: var(--amber); }
-
     .tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
     }
     .tabs button {
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--muted);
-      font-size: 14px;
+      font-size: 12.5px;
       font-weight: 900;
-      padding: 11px 6px;
-      border-radius: 11px;
+      padding: 10px 4px;
+      border-radius: 10px;
       cursor: pointer;
+      white-space: nowrap;
     }
     .tabs button.active {
       background: #134e4a;
@@ -541,64 +703,76 @@
       .v-ron { font-size: 14px; }
       .l-ron { font-size: 12.5px; }
       .seg button { padding: 6px 2px; }
-      .tabs button { padding: 9px 6px; }
+      .tabs button { padding: 8px 4px; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- タブ1: 点数表 ＋ ポチポチ符チェッカー -->
-    <main id="viewScore" class="view score-view">
-      <div class="status-strip">
-        <div class="status-player">
-          <span id="rolePill" class="pill-role pill-child">子（ロン / ツモ）</span>
-          <span id="honbaPill" class="pill-honba"></span>
+    <!-- トップバー（状態表示 ＋ カメラ1タップ連携） -->
+    <header class="topbar">
+      <div class="top-left">
+        <span id="rolePill" class="pill-role pill-child">子</span>
+        <span id="honbaPill" class="pill-honba"></span>
+      </div>
+      <a href="./camera.html" class="btn-cam-link" aria-label="カメラ点数スキャナーを開く">📷 カメラ判定</a>
+    </header>
+
+    <!-- タブ1: タップ点数計算（デフォルト） -->
+    <main id="viewCalc" class="view calc-view" aria-label="タップ点数計算">
+      <!-- 計算結果バナー（スクロール追従） -->
+      <div id="resultCard" class="result-card is-empty">
+        <div class="res-top">
+          <div id="resMeta" class="res-meta">⚡ 役をタップして点数計算</div>
+          <button type="button" class="btn-reset-sm" onclick="Kanpe.resetAll()">リセット</button>
         </div>
-        <button id="btnFuToggle" type="button" class="btn-fu-toggle" onclick="Kanpe.toggleFuDrawer()">🧮 符チェック</button>
+        <div id="resBody">
+          <div class="res-empty-msg">下の役チップを選ぶと、ここに点数が即表示されます</div>
+        </div>
       </div>
 
-      <!-- 足し算不要：ポチポチ符チェッカー -->
-      <div id="fuDrawer" class="fu-drawer hidden">
-        <div class="fu-sec-lbl">① アガリ方を選ぶ（これだけで基本の符が決まります）</div>
-        <div class="fu-chips">
-          <button id="fb-menzenRon" type="button" class="fu-chip on" onclick="Kanpe.setFuBase('menzenRon')">門前ロン</button>
-          <button id="fb-menzenTsumo" type="button" class="fu-chip" onclick="Kanpe.setFuBase('menzenTsumo')">門前ツモ</button>
-          <button id="fb-open" type="button" class="fu-chip" onclick="Kanpe.setFuBase('open')">鳴いた</button>
-          <button id="fb-pinfuTsumo" type="button" class="fu-chip" onclick="Kanpe.setFuBase('pinfuTsumo')">平和ツモ</button>
-          <button id="fb-chiitoi" type="button" class="fu-chip" onclick="Kanpe.setFuBase('chiitoi')">七対子</button>
-        </div>
-
-        <div id="fuAddonsBox">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-            <span class="fu-sec-lbl">② あてはまるものだけタップ（複数回で個数UP）</span>
-            <button id="btnFuHelp" type="button" class="fu-mini-btn" style="padding:2px 7px;font-size:10px;color:#5eead4;border-color:#0d9488;" onclick="Kanpe.toggleFuHelp()">❓ 意味・牌例</button>
+      <!-- ① アガリ方 ＋ ドラ合計 -->
+      <div class="c-box">
+        <div class="c-hd"><span>① アガリ方</span><span>※鳴くと喰い下がり自動計算</span></div>
+        <div class="sit-grid">
+          <div class="seg" role="group" aria-label="門前か鳴きか">
+            <button id="btnMenzen" type="button" class="active-teal" onclick="Kanpe.setMenzen(true)">門前</button>
+            <button id="btnOpen" type="button" onclick="Kanpe.setMenzen(false)">鳴いた</button>
           </div>
-          <div class="fu-chips">
-            <button id="fa-wait" type="button" class="fu-chip" onclick="Kanpe.toggleFuAddon('wait')">嵌・辺・単騎(+2)</button>
-            <button id="fa-head" type="button" class="fu-chip" onclick="Kanpe.toggleFuAddon('head')">役牌アタマ(+2)</button>
-            <button id="fa-ankouMid" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankouMid')">暗刻2〜8(+4)</button>
-            <button id="fa-ankouYao" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankouYao')">暗刻1・9・字(+8)</button>
-            <button id="fa-minkouMid" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('minkouMid')">明刻2〜8(+2)</button>
-            <button id="fa-minkouYao" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('minkouYao')">明刻1・9・字(+4)</button>
-            <button id="fa-minkan" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('minkan')">明槓(+8)</button>
-            <button id="fa-ankan" type="button" class="fu-chip" onclick="Kanpe.cycleFuAddon('ankan')">暗槓(+16)</button>
+          <div class="seg" role="group" aria-label="ロンかツモか">
+            <button id="btnRon" type="button" class="active-amber" onclick="Kanpe.setTsumo(false)">ロン</button>
+            <button id="btnTsumo" type="button" onclick="Kanpe.setTsumo(true)">ツモ</button>
           </div>
         </div>
+        <div class="dora-bar">
+          <div class="dora-lbl">🎴 ドラ合計<small>表ドラ・裏ドラ・赤ドラをまとめて</small></div>
+          <div class="dora-ctrl">
+            <button type="button" class="dora-btn" aria-label="ドラを減らす" onclick="Kanpe.addDora(-1)">−</button>
+            <span id="doraVal" class="dora-val zero">0枚</span>
+            <button type="button" class="dora-btn" aria-label="ドラを増やす" onclick="Kanpe.addDora(1)">＋</button>
+          </div>
+        </div>
+      </div>
 
+      <!-- ② 役を選択 -->
+      <div class="c-box">
+        <div class="c-hd"><span>② 成立した役をタップ（複数OK）</span><span id="yakuSummary">0飜</span></div>
+        <div id="yakuChipsArea"></div>
+      </div>
+
+      <!-- ③ 符の加算（必要なときだけ） -->
+      <div class="c-box">
+        <div class="c-hd">
+          <span>③ 符の調整（あてはまるものだけタップ）</span>
+          <button id="btnFuHelp" type="button" class="fu-mini-btn" onclick="Kanpe.toggleFuHelp()">❓ 意味・牌例</button>
+        </div>
+        <div id="fuSectionBody"></div>
         <div id="fuHelpBox" class="fu-help-box hidden"></div>
-
-        <div class="fu-result-bar">
-          <div>
-            <span id="fuResMain" class="fu-res-text">▶ 30符</span>
-            <span id="fuResSub" class="fu-res-sub">（下の30符行をハイライト中）</span>
-          </div>
-          <div style="display:flex;gap:4px;">
-            <button type="button" class="fu-mini-btn" onclick="Kanpe.resetFu()">リセット</button>
-            <button type="button" class="fu-mini-btn" onclick="Kanpe.toggleFuDrawer()">閉じる</button>
-          </div>
-        </div>
       </div>
+    </main>
 
+    <!-- タブ2: 点数・符表（解説つき） -->
+    <section id="viewScore" class="view score-view hidden" aria-label="麻雀点数早見表と符解説">
       <table class="stbl" aria-label="麻雀点数早見表">
         <thead>
           <tr>
@@ -613,9 +787,12 @@
       </table>
 
       <div id="limitGrid" class="limit-grid" aria-label="満貫から役満の点数"></div>
-    </main>
 
-    <!-- タブ2: 役牌ビジュアル ＋ 役一覧 -->
+      <div class="ref-title">📖 符の覚え方・牌例（基本20符＋加算→1の位切上）</div>
+      <div id="fuRefBox" class="fu-help-box"></div>
+    </section>
+
+    <!-- タブ3: 役牌ビジュアル ＋ 役一覧 -->
     <section id="viewYaku" class="view hidden" aria-label="麻雀役カンペ">
       <div id="yakuhaiHero" class="yakuhai-hero"></div>
       <div id="yakuContainer"></div>
@@ -638,7 +815,8 @@
       </div>
 
       <div class="tabs" role="tablist">
-        <button id="tabScore" type="button" class="active" onclick="Kanpe.setTab('score')">📊 点数表</button>
+        <button id="tabCalc" type="button" class="active" onclick="Kanpe.setTab('calc')">⚡ 計算</button>
+        <button id="tabScore" type="button" onclick="Kanpe.setTab('score')">📊 点数・符表</button>
         <button id="tabYaku" type="button" onclick="Kanpe.setTab('yaku')">🀄 役・牌例</button>
       </div>
     </nav>
@@ -646,17 +824,83 @@
 
   <script>
     const Kanpe = (function() {
-      let role = 'child';
-      let honba = 0;
-      let tab = 'score';
+      let role = 'child';   // 'child' | 'parent'
+      let honba = 0;        // 0..8
+      let tab = 'calc';     // 'calc' | 'score' | 'yaku'
       let wakeLock = null;
 
-      // ポチポチ符チェッカー状態
-      let fuOpen = false;
-      let fuHelpOpen = false;
-      let fuBase = 'menzenRon'; // menzenRon | menzenTsumo | open | pinfuTsumo | chiitoi
+      // 計算状態
+      let isMenzen = true;
+      let isTsumo = false;
+      let dora = 0;
+      let yakuhaiCount = 0; // 0..4 (白/發/中/場風/自風/ダブ風をまとめてタップ数で加算)
+      let isYakuman = false;
+      const selectedYaku = {}; // key -> true
       const fuAdd = { wait: 0, head: 0, ankouMid: 0, ankouYao: 0, minkouMid: 0, minkouYao: 0, minkan: 0, ankan: 0 };
+      let fuHelpOpen = false;
 
+      // 役定義（menzen:門前限定, han:門前飜, openHan:鳴き飜(0なら鳴き不可), tsumoOnly, ronOnly）
+      const YAKU_GROUPS = [
+        {
+          label: '1飜',
+          items: [
+            { id: 'riichi',  name: '立直',     han: 1, openHan: 0, menzen: true },
+            { id: 'tsumo',   name: '門前ツモ', han: 1, openHan: 0, menzen: true, tsumoOnly: true },
+            { id: 'pinfu',   name: '平和',     han: 1, openHan: 0, menzen: true },
+            { id: 'iipeikou',name: '一盃口',   han: 1, openHan: 0, menzen: true },
+            { id: 'tanyao',  name: 'タンヤオ', han: 1, openHan: 1 },
+            { id: 'yakuhai', name: '役牌',     han: 1, openHan: 1, multi: true },
+            { id: 'ippatsu', name: '一発',     han: 1, openHan: 0, menzen: true },
+            { id: 'haitei',  name: '海底/河底',han: 1, openHan: 1 },
+            { id: 'rinshan', name: '嶺上開花', han: 1, openHan: 1, tsumoOnly: true },
+            { id: 'chankan', name: '槍槓',     han: 1, openHan: 1, ronOnly: true }
+          ]
+        },
+        {
+          label: '2飜',
+          items: [
+            { id: 'chiitoi', name: '七対子',   han: 2, openHan: 0, menzen: true },
+            { id: 'daburi',  name: 'W立直',    han: 2, openHan: 0, menzen: true },
+            { id: 'sanshoku',name: '三色同順', han: 2, openHan: 1 },
+            { id: 'ittsu',   name: '一気通貫', han: 2, openHan: 1 },
+            { id: 'chanta',  name: 'チャンタ', han: 2, openHan: 1 },
+            { id: 'toitoi',  name: '対々和',   han: 2, openHan: 2 },
+            { id: 'sanankou',name: '三暗刻',   han: 2, openHan: 2 },
+            { id: 'sandouko',name: '三色同刻', han: 2, openHan: 2 },
+            { id: 'sankantsu',name:'三槓子',   han: 2, openHan: 2 },
+            { id: 'shousangen',name:'小三元',  han: 2, openHan: 2 },
+            { id: 'honroutou',name:'混老頭',   han: 2, openHan: 2 }
+          ]
+        },
+        {
+          label: '3飜・6飜・役満',
+          items: [
+            { id: 'honitsu',   name: '混一色', han: 3, openHan: 2 },
+            { id: 'junchan',   name: '純チャン',han: 3, openHan: 2 },
+            { id: 'ryanpeikou',name: '二盃口', han: 3, openHan: 0, menzen: true },
+            { id: 'chinitsu',  name: '清一色', han: 6, openHan: 5 },
+            { id: 'yakuman',   name: '役満',   han: 13, openHan: 13, isYm: true }
+          ]
+        }
+      ];
+
+      const YAKU_MAP = {};
+      YAKU_GROUPS.forEach(function(g) {
+        g.items.forEach(function(it) { YAKU_MAP[it.id] = it; });
+      });
+
+      const FU_ADDON_META = [
+        { k: 'wait',      lbl: '嵌・辺・単騎(+2)', max: 1 },
+        { k: 'head',      lbl: '役牌アタマ(+2)',   max: 1 },
+        { k: 'ankouMid',  lbl: '暗刻2〜8(+4)',     max: 4 },
+        { k: 'ankouYao',  lbl: '暗刻1・9・字(+8)', max: 4 },
+        { k: 'minkouMid', lbl: '明刻2〜8(+2)',     max: 4 },
+        { k: 'minkouYao', lbl: '明刻1・9・字(+4)', max: 4 },
+        { k: 'minkan',    lbl: '明槓(+8)',         max: 4 },
+        { k: 'ankan',     lbl: '暗槓(+16)',        max: 4 }
+      ];
+
+      // 点数早見表データ
       const ROWS = [
         {
           fuVal: 20, fu: '20符', hint: '平和ツモ',
@@ -686,11 +930,11 @@
       ];
 
       const LIMITS = [
-        { name: '満貫', han: '5飜', cls: 'c-m', cr: 8000,  ct: [2000, 4000],  pr: 12000, pt: 4000 },
-        { name: '跳満', han: '6-7', cls: 'c-h', cr: 12000, ct: [3000, 6000],  pr: 18000, pt: 6000 },
-        { name: '倍満', han: '8-10',cls: 'c-b', cr: 16000, ct: [4000, 8000],  pr: 24000, pt: 8000 },
-        { name: '三倍', han: '11-12',cls:'c-s', cr: 24000, ct: [6000, 12000], pr: 36000, pt: 12000 },
-        { name: '役満', han: '13+', cls: 'c-y', cr: 32000, ct: [8000, 16000], pr: 48000, pt: 16000 }
+        { key: 'mangan',  name: '満貫', han: '5飜',  cls: 'c-m', cr: 8000,  ct: [2000, 4000],  pr: 12000, pt: 4000 },
+        { key: 'haneman', name: '跳満', han: '6-7',  cls: 'c-h', cr: 12000, ct: [3000, 6000],  pr: 18000, pt: 6000 },
+        { key: 'baiman',  name: '倍満', han: '8-10', cls: 'c-b', cr: 16000, ct: [4000, 8000],  pr: 24000, pt: 8000 },
+        { key: 'sanbai',  name: '三倍', han: '11-12',cls: 'c-s', cr: 24000, ct: [6000, 12000], pr: 36000, pt: 12000 },
+        { key: 'yakuman', name: '役満', han: '13+',  cls: 'c-y', cr: 32000, ct: [8000, 16000], pr: 48000, pt: 16000 }
       ];
 
       // === 超軽量インラインSVG麻雀牌レンダラー ===
@@ -766,13 +1010,20 @@
         }).join('') + '</div>';
       }
 
-      // === 符チェッカー計算 ===
+      // === 点数計算エンジン ===
+      function ceil100(n) { return Math.ceil(n / 100) * 100; }
+
       function computeFu() {
-        if (fuBase === 'pinfuTsumo') return { fu: 20, raw: 20, label: '平和ツモ固定' };
-        if (fuBase === 'chiitoi') return { fu: 25, raw: 25, label: '七対子固定' };
+        if (selectedYaku.chiitoi) return { fu: 25, raw: 25, fixed: true, reason: '七対子は 25符 固定です' };
+        if (selectedYaku.pinfu && isMenzen) {
+          return isTsumo
+            ? { fu: 20, raw: 20, fixed: true, reason: '平和ツモは 20符 固定です' }
+            : { fu: 30, raw: 30, fixed: true, reason: '平和ロンは 30符 固定です' };
+        }
         let raw = 20;
-        if (fuBase === 'menzenRon') raw += 10;
-        else if (fuBase === 'menzenTsumo') raw += 2;
+        if (isMenzen && !isTsumo) raw += 10;      // 門前ロン
+        else if (isMenzen && isTsumo) raw += 2;   // 門前ツモ
+        else if (!isMenzen && isTsumo) raw += 2;  // 鳴きツモ
         raw += fuAdd.wait * 2;
         raw += fuAdd.head * 2;
         raw += fuAdd.ankouMid * 4;
@@ -781,84 +1032,274 @@
         raw += fuAdd.minkouYao * 4;
         raw += fuAdd.minkan * 8;
         raw += fuAdd.ankan * 16;
-        if (fuBase === 'open' && raw === 20) {
-          return { fu: 30, raw: 20, label: '喰い平和形→30符' };
+        if (!isMenzen && !isTsumo && raw === 20) {
+          return { fu: 30, raw: 20, fixed: false, reason: '喰い平和形→30符' };
         }
         const rounded = Math.ceil(raw / 10) * 10;
-        return { fu: rounded, raw: raw, label: '計' + raw + '→切上' };
+        return { fu: rounded, raw: raw, fixed: false, reason: '計' + raw + '→切上' };
       }
 
+      function computeScore() {
+        let yakuHan = 0;
+        const yakuNames = [];
+        if (isYakuman) {
+          yakuHan = 13;
+          yakuNames.push('役満');
+        } else {
+          YAKU_GROUPS.forEach(function(g) {
+            g.items.forEach(function(it) {
+              if (it.isYm) return;
+              if (it.multi) {
+                if (yakuhaiCount > 0) {
+                  yakuHan += yakuhaiCount;
+                  yakuNames.push('役牌×' + yakuhaiCount);
+                }
+                return;
+              }
+              if (selectedYaku[it.id]) {
+                const h = isMenzen ? it.han : it.openHan;
+                if (h > 0) {
+                  yakuHan += h;
+                  yakuNames.push(it.name);
+                }
+              }
+            });
+          });
+        }
+
+        const totalHan = isYakuman ? 13 : (yakuHan > 0 ? yakuHan + dora : 0);
+        const fuObj = computeFu();
+
+        if (yakuHan === 0) {
+          return {
+            valid: false,
+            yakuHan: 0,
+            totalHan: 0,
+            fu: fuObj.fu,
+            fuObj: fuObj,
+            yakuNames: yakuNames
+          };
+        }
+
+        const isParent = role === 'parent';
+        let base = 0;
+        let limitName = '';
+        let limitKey = '';
+        let isKiriage = false;
+
+        if (isYakuman || totalHan >= 13) {
+          base = 8000;
+          limitName = isYakuman ? '役満' : '数え役満';
+          limitKey = 'yakuman';
+        } else if (totalHan >= 11) {
+          base = 6000; limitName = '三倍満'; limitKey = 'sanbai';
+        } else if (totalHan >= 8) {
+          base = 4000; limitName = '倍満'; limitKey = 'baiman';
+        } else if (totalHan >= 6) {
+          base = 3000; limitName = '跳満'; limitKey = 'haneman';
+        } else if (totalHan >= 5) {
+          base = 2000; limitName = '満貫'; limitKey = 'mangan';
+        } else {
+          const rawBase = fuObj.fu * Math.pow(2, totalHan + 2);
+          if (rawBase >= 1920) {
+            base = 2000;
+            limitName = '満貫';
+            limitKey = 'mangan';
+            isKiriage = (rawBase === 1920);
+          } else {
+            base = rawBase;
+          }
+        }
+
+        const ronBase = isParent ? ceil100(base * 6) : ceil100(base * 4);
+        const tsumoChild = ceil100(base * 1);
+        const tsumoParent = ceil100(base * 2);
+
+        const ronPay = ronBase + honba * 300;
+        const tsumoChildPay = tsumoChild + honba * 100;
+        const tsumoParentPay = tsumoParent + honba * 100;
+
+        let mainText = '';
+        let callText = '';
+        if (isTsumo) {
+          if (isParent) {
+            mainText = tsumoParentPay.toLocaleString() + ' オール';
+            callText = honba > 0
+              ? ('「ツモ！ ' + tsumoParent + 'オールは ' + tsumoParentPay + 'オール」')
+              : ('「ツモ！ ' + tsumoParent + 'オール」');
+          } else {
+            mainText = tsumoChildPay.toLocaleString() + '・' + tsumoParentPay.toLocaleString();
+            callText = honba > 0
+              ? ('「ツモ！ ' + tsumoChild + '・' + tsumoParent + 'は ' + tsumoChildPay + '・' + tsumoParentPay + '」')
+              : ('「ツモ！ ' + tsumoChild + '・' + tsumoParent + '」');
+          }
+        } else {
+          mainText = ronPay.toLocaleString() + '点';
+          callText = honba > 0
+            ? ('「ロン！ ' + ronBase + 'は ' + ronPay + '点」')
+            : ('「ロン！ ' + ronBase + '点」');
+        }
+
+        return {
+          valid: true,
+          yakuHan: yakuHan,
+          totalHan: totalHan,
+          fu: fuObj.fu,
+          fuObj: fuObj,
+          limitName: limitName,
+          limitKey: limitKey,
+          isKiriage: isKiriage,
+          ronBase: ronBase,
+          ronPay: ronPay,
+          tsumoChild: tsumoChild,
+          tsumoParent: tsumoParent,
+          tsumoChildPay: tsumoChildPay,
+          tsumoParentPay: tsumoParentPay,
+          mainText: mainText,
+          callText: callText,
+          yakuNames: yakuNames
+        };
+      }
+
+      function isYakuDisabled(it) {
+        if (it.isYm) return false;
+        if (isYakuman) return true;
+        if (it.menzen && !isMenzen) return true;
+        if (it.tsumoOnly && !isTsumo) return true;
+        if (it.ronOnly && isTsumo) return true;
+        return false;
+      }
+
+      // === 描画 ===
       function fmtTsumo(tVal, addPerPlayer) {
         if (tVal === null || tVal === undefined) return '';
         if (Array.isArray(tVal)) return (tVal[0] + addPerPlayer) + '・' + (tVal[1] + addPerPlayer);
         return (tVal + addPerPlayer) + 'オール';
       }
 
-      function renderScore() {
+      function renderAll() {
         const isParent = role === 'parent';
-        const ronAdd = honba * 300;
-        const tsumoAdd = honba * 100;
-        const honbaCls = honba > 0 ? ' honba-on' : '';
-        const fuCalc = computeFu();
-        const hiFu = fuOpen ? (fuCalc.fu >= 50 ? 50 : fuCalc.fu) : -1;
+        const res = computeScore();
 
+        // トップバー
         const rolePill = document.getElementById('rolePill');
         rolePill.textContent = isParent ? '親（ロン / オール）' : '子（ロン / ツモ）';
         rolePill.className = 'pill-role ' + (isParent ? 'pill-parent' : 'pill-child');
         document.getElementById('honbaPill').textContent = honba > 0 ? (honba + '本場') : '';
 
-        // 符チェッカーUI更新
-        const fuBtn = document.getElementById('btnFuToggle');
-        fuBtn.className = 'btn-fu-toggle' + (fuOpen ? ' open' : '');
-        fuBtn.textContent = fuOpen ? ('🧮 ' + fuCalc.fu + '符') : '🧮 符チェック';
-        document.getElementById('fuDrawer').classList.toggle('hidden', !fuOpen);
+        // 計算結果バナー
+        const card = document.getElementById('resultCard');
+        const resMeta = document.getElementById('resMeta');
+        const resBody = document.getElementById('resBody');
+        if (!res.valid) {
+          card.className = 'result-card is-empty';
+          resMeta.className = 'res-meta';
+          resMeta.innerHTML = '⚡ 役をタップして点数計算';
+          resBody.innerHTML = dora > 0
+            ? '<div class="res-empty-msg">役を1つ以上選んでください</div><div class="res-warn">※ドラ（' + dora + '枚）だけではアガれません</div>'
+            : '<div class="res-empty-msg">下の役チップを選ぶと、ここに点数が即表示されます</div>';
+        } else {
+          const isLim = !!res.limitName;
+          card.className = 'result-card' + (isLim ? ' is-limit' : '');
+          resMeta.className = 'res-meta' + (isLim ? ' amber' : '');
+          const hanFuStr = isYakuman
+            ? '役満'
+            : (res.limitName ? (res.limitName + '（' + res.totalHan + '飜' + (res.isKiriage ? '・切上' : '') + '）') : (res.totalHan + '飜 ' + res.fu + '符'));
+          resMeta.innerHTML = '<span class="res-badge' + (isLim ? ' limit' : '') + '">' + (isParent ? '親' : '子') + ' ' + (isTsumo ? 'ツモ' : 'ロン') + '</span>' +
+            '<span>' + hanFuStr + '</span>' +
+            (honba > 0 ? '<span class="res-badge limit">' + honba + '本場</span>' : '');
+          resBody.innerHTML =
+            '<div class="res-main"><span class="res-score' + (honba > 0 ? ' honba-on' : '') + '">' + res.mainText + '</span></div>' +
+            '<div class="res-call">💬 ' + res.callText + '</div>';
+        }
 
-        ['menzenRon','menzenTsumo','open','pinfuTsumo','chiitoi'].forEach(function(b) {
-          document.getElementById('fb-' + b).className = 'fu-chip' + (fuBase === b ? ' on' : '');
-        });
-        const isFixed = fuBase === 'pinfuTsumo' || fuBase === 'chiitoi';
-        document.getElementById('fuAddonsBox').style.display = isFixed ? 'none' : 'block';
+        // アガリ方 & ドラ
+        document.getElementById('btnMenzen').className = isMenzen ? 'active-teal' : '';
+        document.getElementById('btnOpen').className = !isMenzen ? 'active-amber' : '';
+        document.getElementById('btnRon').className = !isTsumo ? 'active-amber' : '';
+        document.getElementById('btnTsumo').className = isTsumo ? 'active-teal' : '';
+        const doraEl = document.getElementById('doraVal');
+        doraEl.textContent = dora + '枚';
+        doraEl.className = 'dora-val' + (dora === 0 ? ' zero' : '');
 
-        const addonMeta = [
-          { k: 'wait', lbl: '嵌・辺・単騎(+2)' },
-          { k: 'head', lbl: '役牌アタマ(+2)' },
-          { k: 'ankouMid', lbl: '暗刻2〜8(+4)' },
-          { k: 'ankouYao', lbl: '暗刻1・9・字(+8)' },
-          { k: 'minkouMid', lbl: '明刻2〜8(+2)' },
-          { k: 'minkouYao', lbl: '明刻1・9・字(+4)' },
-          { k: 'minkan', lbl: '明槓(+8)' },
-          { k: 'ankan', lbl: '暗槓(+16)' }
-        ];
-        addonMeta.forEach(function(item) {
-          const el = document.getElementById('fa-' + item.k);
-          const cnt = fuAdd[item.k];
-          el.className = 'fu-chip' + (cnt > 0 ? ' on-amber' : '');
-          el.textContent = cnt > 1 ? (item.lbl + ' ×' + cnt) : item.lbl;
+        // 役チップ一覧
+        document.getElementById('yakuSummary').textContent = isYakuman
+          ? '役満'
+          : (res.yakuHan > 0 ? ('役' + res.yakuHan + '飜' + (dora > 0 ? ('＋ドラ' + dora) : '') + ' ＝ 計' + res.totalHan + '飜') : '0飜');
+
+        let yHtml = '';
+        YAKU_GROUPS.forEach(function(g) {
+          yHtml += '<div class="ygrp-lbl">' + g.label + '</div><div class="chip-wrap">';
+          g.items.forEach(function(it) {
+            const dis = isYakuDisabled(it);
+            let cls = 'y-chip';
+            let lbl = it.name;
+            let hTag = '';
+            if (it.isYm) {
+              if (isYakuman) cls += ' on-ym';
+              hTag = '13+';
+            } else if (it.multi) {
+              if (yakuhaiCount > 0 && !isYakuman) {
+                cls += ' on-amber';
+                lbl = '役牌×' + yakuhaiCount;
+              }
+              hTag = yakuhaiCount > 0 ? (yakuhaiCount + '飜') : '連打';
+            } else {
+              const effHan = isMenzen ? it.han : it.openHan;
+              if (selectedYaku[it.id] && !dis) cls += ' on';
+              hTag = effHan > 0 ? (effHan + '飜') : '門';
+            }
+            if (dis) cls += ' disabled';
+            yHtml += '<button type="button" class="' + cls + '" onclick="Kanpe.tapYaku(\'' + it.id + '\')">' +
+              '<span>' + lbl + '</span><span class="h-tag">' + hTag + '</span></button>';
+          });
+          yHtml += '</div>';
         });
+        document.getElementById('yakuChipsArea').innerHTML = yHtml;
+
+        // 符セクション
+        const fuBody = document.getElementById('fuSectionBody');
+        if (isYakuman || res.totalHan >= 5) {
+          fuBody.innerHTML = '<div class="fu-fixed-note">✨ 満貫以上（5飜〜）なので符の計算は不要です</div>';
+        } else if (res.fuObj.fixed) {
+          fuBody.innerHTML = '<div class="fu-fixed-note">✨ ' + res.fuObj.reason + '</div>';
+        } else {
+          let fHtml = '<div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:5px;">現在：' + res.fu + '符（' + res.fuObj.reason + '）</div><div class="chip-wrap">';
+          FU_ADDON_META.forEach(function(item) {
+            const cnt = fuAdd[item.k];
+            const cls = 'y-chip' + (cnt > 0 ? ' on-amber' : '');
+            const txt = cnt > 1 ? (item.lbl + ' ×' + cnt) : item.lbl;
+            fHtml += '<button type="button" class="' + cls + '" onclick="Kanpe.tapFuAddon(\'' + item.k + '\')">' + txt + '</button>';
+          });
+          fHtml += '</div>';
+          fuBody.innerHTML = fHtml;
+        }
         document.getElementById('fuHelpBox').classList.toggle('hidden', !fuHelpOpen);
-        document.getElementById('btnFuHelp').textContent = fuHelpOpen ? '✕ 意味を閉じる' : '❓ 意味・牌例';
-        document.getElementById('fuResMain').textContent = '▶ ' + fuCalc.fu + '符';
-        document.getElementById('fuResSub').textContent = fuCalc.fu >= 60
-          ? ('（' + fuCalc.label + '・3飜以上は満貫！）')
-          : ('（' + fuCalc.label + '）');
+        document.getElementById('btnFuHelp').textContent = fuHelpOpen ? '✕ 閉じる' : '❓ 意味・牌例';
 
-        // 点数表描画
+        // タブ2: 点数表描画（計算タブの現在値に該当セルをハイライト）
+        const ronAdd = honba * 300;
+        const tsumoAdd = honba * 100;
+        const honbaCls = honba > 0 ? ' honba-on' : '';
+        const hiFu = (res.valid && !res.limitKey) ? (res.fu >= 50 ? 50 : res.fu) : -1;
+        const hiHanIdx = (res.valid && !res.limitKey && res.totalHan >= 1 && res.totalHan <= 4) ? (res.totalHan - 1) : -1;
+
         const tbody = document.getElementById('scoreTbody');
         let html = '';
         for (let i = 0; i < ROWS.length; i++) {
           const row = ROWS[i];
           const cells = isParent ? row.parent : row.child;
-          const trCls = (row.fuVal === hiFu) ? ' class="row-hi"' : '';
-          html += '<tr' + trCls + '>';
+          html += '<tr>';
           html += '<td class="fu-cell"><span class="fu-num">' + row.fu + '</span><span class="fu-hint">' + row.hint + '</span></td>';
           for (let c = 0; c < cells.length; c++) {
             const cell = cells[c];
+            const isHi = (row.fuVal === hiFu && c === hiHanIdx);
             if (!cell) {
               html += '<td><span class="v-dash">—</span></td>';
             } else if (cell.mOnly) {
               html += '<td class="cell-mangan"><span class="tag-mangan">満貫</span></td>';
             } else {
-              const tdCls = cell.m ? ' class="cell-mangan"' : '';
+              const tdCls = (cell.m ? 'cell-mangan' : '') + (isHi ? ' cell-hi' : '');
               let inner = '';
               if (cell.r !== null && cell.r !== undefined) {
                 inner += '<span class="v-ron' + honbaCls + '">' + (cell.r + ronAdd) + '</span>';
@@ -871,7 +1312,7 @@
               if (cell.sub && honba === 0) {
                 inner += '<span class="v-sub">' + cell.sub + '</span>';
               }
-              html += '<td' + tdCls + '>' + inner + '</td>';
+              html += '<td' + (tdCls ? (' class="' + tdCls.trim() + '"') : '') + '>' + inner + '</td>';
             }
           }
           html += '</tr>';
@@ -886,7 +1327,8 @@
           const tStr = isParent
             ? ((lim.pt + tsumoAdd) + 'ALL')
             : ((lim.ct[0] + tsumoAdd) + '/' + (lim.ct[1] + tsumoAdd));
-          lHtml += '<div class="limit-card ' + lim.cls + '">' +
+          const cardHi = (res.valid && res.limitKey === lim.key) ? ' card-hi' : '';
+          lHtml += '<div class="limit-card ' + lim.cls + cardHi + '">' +
             '<div class="l-name">' + lim.name + '</div>' +
             '<div class="l-han">' + lim.han + '</div>' +
             '<div class="l-ron' + honbaCls + '">' + rVal + '</div>' +
@@ -895,6 +1337,7 @@
         }
         limitGrid.innerHTML = lHtml;
 
+        // 下部ドック（子/親・本場）
         document.getElementById('btnChild').className = !isParent ? 'active-child' : '';
         document.getElementById('btnParent').className = isParent ? 'active-parent' : '';
         for (let h = 0; h <= 3; h++) {
@@ -905,10 +1348,9 @@
         plusBtn.className = honba >= 4 ? 'active-honba' : '';
       }
 
-      function renderFuHelpOnce() {
+      function buildFuHelpHtml() {
         const xs = function(arr) { return tileStrip(arr, 'xs'); };
-        document.getElementById('fuHelpBox').innerHTML =
-          '<div class="fh-row">' +
+        return '<div class="fh-row">' +
             '<b>嵌・辺・単騎（+2符）＝ アガリ牌が1種類だけの待ち</b>' +
             '<div class="fh-ex"><span>嵌張(間):</span>' + xs(['4p','6p']) + '<span>→</span>' + xs(['5p']) +
               '<span>／ 辺張(端):</span>' + xs(['1m','2m']) + '<span>→</span>' + xs(['3m']) +
@@ -933,7 +1375,11 @@
           '</div>';
       }
 
-      function renderYakuOnce() {
+      function renderStaticOnce() {
+        const helpHtml = buildFuHelpHtml();
+        document.getElementById('fuHelpBox').innerHTML = helpHtml;
+        document.getElementById('fuRefBox').innerHTML = helpHtml;
+
         // 役牌ビジュアルカード
         document.getElementById('yakuhaiHero').innerHTML =
           '<div class="yh-title"><span>🀄 役牌（3枚そろえば鳴いても1飜！）</span><span class="yh-sub">鳴きOK</span></div>' +
@@ -1012,24 +1458,119 @@
         document.getElementById('yakuContainer').innerHTML = out;
       }
 
-      function setRole(r) { role = r; renderScore(); }
-      function setHonba(h) { honba = h; renderScore(); }
-      function bumpHonba() { honba = honba >= 8 ? 0 : (honba < 4 ? 4 : honba + 1); renderScore(); }
-      function toggleFuDrawer() { fuOpen = !fuOpen; renderScore(); }
-      function toggleFuHelp() { fuHelpOpen = !fuHelpOpen; renderScore(); }
-      function setFuBase(b) { fuBase = b; renderScore(); }
-      function toggleFuAddon(k) { fuAdd[k] = fuAdd[k] ? 0 : 1; renderScore(); }
-      function cycleFuAddon(k) { fuAdd[k] = (fuAdd[k] + 1) % 4; renderScore(); }
-      function resetFu() {
-        fuBase = 'menzenRon';
-        Object.keys(fuAdd).forEach(function(k) { fuAdd[k] = 0; });
-        renderScore();
+      // === 操作ハンドラ ===
+      function pruneInvalidYaku() {
+        Object.keys(selectedYaku).forEach(function(k) {
+          const it = YAKU_MAP[k];
+          if (!it || isYakuDisabled(it)) delete selectedYaku[k];
+        });
       }
+
+      function setMenzen(val) {
+        isMenzen = !!val;
+        if (!isMenzen) {
+          pruneInvalidYaku();
+        } else if (isTsumo && !isYakuman) {
+          selectedYaku.tsumo = true;
+        }
+        renderAll();
+      }
+
+      function setTsumo(val) {
+        isTsumo = !!val;
+        if (isTsumo && isMenzen && !isYakuman) {
+          selectedYaku.tsumo = true;
+        }
+        pruneInvalidYaku();
+        renderAll();
+      }
+
+      function addDora(delta) {
+        dora = Math.max(0, Math.min(13, dora + delta));
+        renderAll();
+      }
+
+      function tapYaku(id) {
+        const it = YAKU_MAP[id];
+        if (!it) return;
+        if (it.isYm) {
+          isYakuman = !isYakuman;
+          if (isYakuman) {
+            Object.keys(selectedYaku).forEach(function(k) { delete selectedYaku[k]; });
+            yakuhaiCount = 0;
+          }
+          renderAll();
+          return;
+        }
+        if (isYakuman || isYakuDisabled(it)) return;
+
+        if (it.multi) {
+          yakuhaiCount = (yakuhaiCount + 1) % 5; // 0 -> 1 -> 2 -> 3 -> 4 -> 0
+          renderAll();
+          return;
+        }
+
+        if (selectedYaku[id]) {
+          delete selectedYaku[id];
+          if ((id === 'riichi' || id === 'daburi') && !selectedYaku.riichi && !selectedYaku.daburi) {
+            delete selectedYaku.ippatsu;
+          }
+        } else {
+          selectedYaku[id] = true;
+          // 排他・連動ルール
+          if (id === 'riichi') delete selectedYaku.daburi;
+          if (id === 'daburi') delete selectedYaku.riichi;
+          if (id === 'ippatsu' && !selectedYaku.riichi && !selectedYaku.daburi) {
+            selectedYaku.riichi = true;
+          }
+          if (id === 'iipeikou') delete selectedYaku.ryanpeikou;
+          if (id === 'ryanpeikou') delete selectedYaku.iipeikou;
+          if (id === 'chiitoi') {
+            ['pinfu','iipeikou','ryanpeikou','toitoi','sanankou','sanshoku','ittsu','sandouko','sankantsu'].forEach(function(k) {
+              delete selectedYaku[k];
+            });
+          }
+          if (['pinfu','iipeikou','ryanpeikou','toitoi','sanankou','sanshoku','ittsu','sandouko','sankantsu'].indexOf(id) >= 0) {
+            delete selectedYaku.chiitoi;
+          }
+        }
+        renderAll();
+      }
+
+      function tapFuAddon(k) {
+        const meta = FU_ADDON_META.find(function(m) { return m.k === k; });
+        const max = meta ? meta.max : 1;
+        fuAdd[k] = (fuAdd[k] + 1) % (max + 1);
+        renderAll();
+      }
+
+      function toggleFuHelp() {
+        fuHelpOpen = !fuHelpOpen;
+        renderAll();
+      }
+
+      function resetAll() {
+        isMenzen = true;
+        isTsumo = false;
+        dora = 0;
+        yakuhaiCount = 0;
+        isYakuman = false;
+        Object.keys(selectedYaku).forEach(function(k) { delete selectedYaku[k]; });
+        Object.keys(fuAdd).forEach(function(k) { fuAdd[k] = 0; });
+        renderAll();
+      }
+
+      function setRole(r) { role = r; renderAll(); }
+      function setHonba(h) { honba = h; renderAll(); }
+      function bumpHonba() { honba = honba >= 8 ? 0 : (honba < 4 ? 4 : honba + 1); renderAll(); }
+
       function setTab(t) {
         tab = t;
+        document.getElementById('viewCalc').classList.toggle('hidden', t !== 'calc');
         document.getElementById('viewScore').classList.toggle('hidden', t !== 'score');
         document.getElementById('viewYaku').classList.toggle('hidden', t !== 'yaku');
-        document.getElementById('ctrlBar').classList.toggle('hidden', t !== 'score');
+        document.getElementById('ctrlBar').classList.toggle('hidden', t === 'yaku');
+        document.getElementById('tabCalc').classList.toggle('active', t === 'calc');
         document.getElementById('tabScore').classList.toggle('active', t === 'score');
         document.getElementById('tabYaku').classList.toggle('active', t === 'yaku');
       }
@@ -1047,15 +1588,14 @@
         });
       }
 
-      renderFuHelpOnce();
-      renderYakuOnce();
-      renderScore();
+      renderStaticOnce();
+      renderAll();
       requestWakeLock();
 
       return {
         setRole, setHonba, bumpHonba, setTab,
-        toggleFuDrawer, toggleFuHelp, setFuBase, toggleFuAddon, cycleFuAddon, resetFu,
-        _computeFu: computeFu, _ROWS: ROWS, _LIMITS: LIMITS
+        setMenzen, setTsumo, addDora, tapYaku, tapFuAddon, toggleFuHelp, resetAll,
+        _computeFu: computeFu, _computeScore: computeScore, _ROWS: ROWS, _LIMITS: LIMITS
       };
     })();
   </script>

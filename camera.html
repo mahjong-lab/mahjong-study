@@ -103,10 +103,16 @@
         </div>
       </div>
 
-      <button type="button" id="apiKeyStatusBtn" onclick="CameraApp.openApiModal()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap flex-shrink-0">
-        <span>🔑</span>
-        <span id="apiKeyStatusText">APIキー設定</span>
-      </button>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <a href="./kanpe.html" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border border-teal-500/50 bg-teal-950/80 text-teal-300 hover:bg-teal-900/80 transition flex items-center gap-1 whitespace-nowrap">
+          <span>📖</span>
+          <span>カンペ</span>
+        </a>
+        <button type="button" id="apiKeyStatusBtn" onclick="CameraApp.openApiModal()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
+          <span>🔑</span>
+          <span id="apiKeyStatusText">APIキー設定</span>
+        </button>
+      </div>
     </div>
   </header>
 
