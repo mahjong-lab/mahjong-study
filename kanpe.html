@@ -7,7 +7,7 @@
   <meta name="description" content="対局中に0.05秒で開いてタップだけで点数計算・点数表・役牌例が確認できる、スマホ特化の超軽量麻雀カンペ。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
-  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v31">
+  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v32">
   <meta name="theme-color" content="#070b14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -58,20 +58,21 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 5px 8px;
+      padding: 6px 8px;
       background: #0b1120;
       border-bottom: 1px solid var(--border);
     }
+    .topbar.hidden { display: none; }
     .top-left {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       min-width: 0;
     }
     .pill-role {
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 900;
       white-space: nowrap;
     }
@@ -79,22 +80,8 @@
     .pill-parent { background: #78350f; color: #fde68a; }
     .pill-honba {
       color: var(--amber);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 900;
-      white-space: nowrap;
-    }
-    .btn-cam-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid #0d9488;
-      background: #0f2e2e;
-      color: #5eead4;
-      font-size: 11px;
-      font-weight: 900;
-      text-decoration: none;
       white-space: nowrap;
     }
 
@@ -103,9 +90,21 @@
       min-height: 0;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 6px 7px 14px;
+      padding: 7px 8px 16px;
     }
     .view.hidden { display: none; }
+    .view.camera-view {
+      padding: 0;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    .cam-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #0f172a;
+    }
 
     /* ===== タブ1: タップ点数計算 ===== */
     .calc-view {
@@ -163,11 +162,11 @@
     .btn-reset-sm {
       border: 1px solid var(--border);
       background: var(--panel2);
-      color: #cbd5e1;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 7px;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 7px 13px;
+      border-radius: 9px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -235,19 +234,19 @@
       display: flex;
       background: #0b1120;
       border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 2px;
-      gap: 2px;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
     }
     .seg button {
       flex: 1;
       border: 0;
       background: transparent;
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 14px;
       font-weight: 900;
-      padding: 7px 2px;
-      border-radius: 7px;
+      padding: 10px 3px;
+      border-radius: 8px;
       cursor: pointer;
     }
     .seg button.active-teal { background: var(--teal); color: #042f2e; }
@@ -262,34 +261,34 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding-top: 4px;
+      padding-top: 6px;
       border-top: 1px solid rgba(36, 50, 74, 0.7);
     }
     .dora-lbl {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       color: var(--text);
     }
     .dora-lbl small {
       display: block;
-      font-size: 9.5px;
+      font-size: 10px;
       color: var(--muted);
       font-weight: 700;
     }
     .dora-ctrl {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
     .dora-btn {
-      width: 34px;
-      height: 32px;
+      width: 46px;
+      height: 42px;
       border: 1px solid var(--border);
       background: var(--panel2);
       color: var(--text);
-      font-size: 17px;
+      font-size: 20px;
       font-weight: 900;
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -297,9 +296,9 @@
     }
     .dora-btn:active { background: #26354d; }
     .dora-val {
-      min-width: 44px;
+      min-width: 50px;
       text-align: center;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 900;
       color: var(--amber);
       font-variant-numeric: tabular-nums;
@@ -308,32 +307,32 @@
 
     /* 役チップ */
     .ygrp-lbl {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 900;
       color: var(--amber);
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .chip-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
+      gap: 7px;
     }
     .y-chip {
       border: 1px solid var(--border);
       background: var(--panel2);
       color: #dbeafe;
-      font-size: 11.5px;
+      font-size: 13.5px;
       font-weight: 800;
-      padding: 6px 8px;
-      border-radius: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      line-height: 1.1;
+      gap: 4px;
+      line-height: 1.15;
     }
     .y-chip .h-tag {
-      font-size: 9.5px;
+      font-size: 10.5px;
       font-weight: 900;
       color: var(--muted);
     }
@@ -362,23 +361,23 @@
 
     /* 符チップ & 解説ボックス */
     .fu-fixed-note {
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 800;
       color: var(--teal);
       background: rgba(19, 78, 74, 0.35);
       border: 1px solid rgba(45, 212, 191, 0.35);
-      border-radius: 8px;
-      padding: 7px 9px;
+      border-radius: 9px;
+      padding: 9px 10px;
       text-align: center;
     }
     .fu-mini-btn {
       border: 1px solid #0d9488;
       background: #0f2e2e;
       color: #5eead4;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 11px;
+      border-radius: 8px;
       cursor: pointer;
     }
     .fu-help-box {
@@ -678,19 +677,29 @@
     .ctrl-bar.hidden { display: none; }
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 5px;
     }
     .tabs button {
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--muted);
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 900;
-      padding: 10px 4px;
-      border-radius: 10px;
+      padding: 10px 2px;
+      border-radius: 11px;
       cursor: pointer;
       white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.1;
+    }
+    .tabs button .t-ic {
+      font-size: 17px;
+      line-height: 1;
     }
     .tabs button.active {
       background: #134e4a;
@@ -702,20 +711,20 @@
       table.stbl td { padding: 4px 1px; }
       .v-ron { font-size: 14px; }
       .l-ron { font-size: 12.5px; }
-      .seg button { padding: 6px 2px; }
-      .tabs button { padding: 8px 4px; }
+      .seg button { padding: 8px 2px; }
+      .tabs button { padding: 8px 2px; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- トップバー（状態表示 ＋ カメラ1タップ連携） -->
-    <header class="topbar">
+    <!-- トップバー（状態表示） -->
+    <header id="topBar" class="topbar">
       <div class="top-left">
         <span id="rolePill" class="pill-role pill-child">子</span>
         <span id="honbaPill" class="pill-honba"></span>
       </div>
-      <a href="./camera.html" class="btn-cam-link" aria-label="カメラ点数スキャナーを開く">📷 カメラ判定</a>
+      <span style="font-size:11px;font-weight:800;color:#64748b;">麻雀カンペ</span>
     </header>
 
     <!-- タブ1: タップ点数計算（デフォルト） -->
@@ -771,7 +780,12 @@
       </div>
     </main>
 
-    <!-- タブ2: 点数・符表（解説つき） -->
+    <!-- タブ2: カメラ点数スキャナー（初回タップ時のみ遅延ロード） -->
+    <section id="viewCamera" class="view camera-view hidden" aria-label="カメラ点数スキャナー">
+      <iframe id="cameraFrame" class="cam-frame" allow="camera; microphone; fullscreen" title="麻雀カメラ点数スキャナー"></iframe>
+    </section>
+
+    <!-- タブ3: 点数・符表（解説つき） -->
     <section id="viewScore" class="view score-view hidden" aria-label="麻雀点数早見表と符解説">
       <table class="stbl" aria-label="麻雀点数早見表">
         <thead>
@@ -815,9 +829,10 @@
       </div>
 
       <div class="tabs" role="tablist">
-        <button id="tabCalc" type="button" class="active" onclick="Kanpe.setTab('calc')">⚡ 計算</button>
-        <button id="tabScore" type="button" onclick="Kanpe.setTab('score')">📊 点数・符表</button>
-        <button id="tabYaku" type="button" onclick="Kanpe.setTab('yaku')">🀄 役・牌例</button>
+        <button id="tabCalc" type="button" class="active" onclick="Kanpe.setTab('calc')"><span class="t-ic">⚡</span><span>計算</span></button>
+        <button id="tabCamera" type="button" onclick="Kanpe.setTab('camera')"><span class="t-ic">📷</span><span>カメラ</span></button>
+        <button id="tabScore" type="button" onclick="Kanpe.setTab('score')"><span class="t-ic">📊</span><span>点数表</span></button>
+        <button id="tabYaku" type="button" onclick="Kanpe.setTab('yaku')"><span class="t-ic">🀄</span><span>役・牌例</span></button>
       </div>
     </nav>
   </div>
@@ -1564,15 +1579,24 @@
       function setHonba(h) { honba = h; renderAll(); }
       function bumpHonba() { honba = honba >= 8 ? 0 : (honba < 4 ? 4 : honba + 1); renderAll(); }
 
+      let cameraLoaded = false;
+
       function setTab(t) {
         tab = t;
+        document.getElementById('topBar').classList.toggle('hidden', t === 'camera');
         document.getElementById('viewCalc').classList.toggle('hidden', t !== 'calc');
+        document.getElementById('viewCamera').classList.toggle('hidden', t !== 'camera');
         document.getElementById('viewScore').classList.toggle('hidden', t !== 'score');
         document.getElementById('viewYaku').classList.toggle('hidden', t !== 'yaku');
-        document.getElementById('ctrlBar').classList.toggle('hidden', t === 'yaku');
+        document.getElementById('ctrlBar').classList.toggle('hidden', t === 'yaku' || t === 'camera');
         document.getElementById('tabCalc').classList.toggle('active', t === 'calc');
+        document.getElementById('tabCamera').classList.toggle('active', t === 'camera');
         document.getElementById('tabScore').classList.toggle('active', t === 'score');
         document.getElementById('tabYaku').classList.toggle('active', t === 'yaku');
+        if (t === 'camera' && !cameraLoaded) {
+          cameraLoaded = true;
+          document.getElementById('cameraFrame').src = './camera.html?embed=1';
+        }
       }
 
       async function requestWakeLock() {

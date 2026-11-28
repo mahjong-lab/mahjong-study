@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>麻雀カメラ点数スキャナー 📷 | 麻雀アシスト ポータル</title>
+  <script>
+    if (location.search.indexOf('embed=1') >= 0) {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-6K05Q1ZTHK"></script>
   <script>
@@ -32,6 +37,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 
   <style>
+    html.is-embed .embed-hide {
+      display: none !important;
+    }
+    html.is-embed main {
+      padding-bottom: 1.25rem !important;
+    }
     *, *::before, *::after {
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
@@ -104,11 +115,11 @@
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0">
-        <a href="./kanpe.html" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border border-teal-500/50 bg-teal-950/80 text-teal-300 hover:bg-teal-900/80 transition flex items-center gap-1 whitespace-nowrap">
+        <a href="./kanpe.html" class="embed-hide text-[11px] font-bold px-2.5 py-1.5 rounded-full border border-teal-500/50 bg-teal-950/80 text-teal-300 hover:bg-teal-900/80 transition flex items-center gap-1 whitespace-nowrap">
           <span>📖</span>
           <span>カンペ</span>
         </a>
-        <button type="button" id="apiKeyStatusBtn" onclick="CameraApp.openApiModal()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
+        <button type="button" id="apiKeyStatusBtn" onclick="CameraApp.openApiModal()" class="text-[11px] font-bold px-3 py-2 rounded-full border transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
           <span>🔑</span>
           <span id="apiKeyStatusText">APIキー設定</span>
         </button>
