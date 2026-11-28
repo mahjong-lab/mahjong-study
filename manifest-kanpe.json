@@ -1,12 +1,12 @@
 {
-  "name": "麻雀カンペ",
-  "short_name": "麻雀カンペ",
-  "description": "対局中に0.05秒で開いて1画面で読める、スマホ特化の超軽量麻雀点数・役カンペ。",
+  "name": "麻雀アシスト",
+  "short_name": "麻雀アシスト",
+  "description": "対局中に0.05秒で開いてタップ点数計算・カメラ待ち牌判定・点数表・役牌例が確認できる、スマホ特化の麻雀アシスト。",
   "start_url": "./kanpe.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070b14",
-  "theme_color": "#070b14",
+  "background_color": "#14532d",
+  "theme_color": "#14532d",
   "orientation": "portrait",
   "lang": "ja",
   "icons": [
