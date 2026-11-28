@@ -2,945 +2,150 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>麻雀トレーニングボード 🀄</title>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6K05Q1ZTHK"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-6K05Q1ZTHK');
-  </script>
-  <meta name="description" content="符計算なし・カンペ常備！2〜3択で直感的に役・点数を覚える実践麻雀トレーニング。">
-  <!-- OGP (LINE・SNS共有リンクプレビュー設定) -->
+  <title>麻雀学習アプリ 🧩超入門パズル ＆ 🀄実践トレーニング</title>
+  <meta name="description" content="3枚パズル・8枚ミニ麻雀の超入門から、役・点数の実践トレーニングまで1つのアプリで学べる麻雀学習アプリ。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="麻雀トレーニングボード 🀄">
-  <meta property="og:description" content="符計算なし・カンペ常備！2〜3択で直感的に役・点数を覚える実践麻雀トレーニング。">
-  <meta property="og:site_name" content="麻雀トレーニングボード">
+  <meta property="og:title" content="麻雀学習アプリ 🧩超入門パズル ＆ 🀄実践トレーニング">
+  <meta property="og:description" content="3枚パズル・8枚ミニ麻雀の超入門から、役・点数の実践トレーニングまで1つのアプリで学べる麻雀学習アプリ。">
   <meta property="og:image" content="https://mahjong-lab.github.io/mahjong-study/icons/icon-512.png">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="麻雀トレーニングボード 🀄">
-  <meta name="twitter:description" content="符計算なし・カンペ常備！2〜3択で直感的に役・点数を覚える実践麻雀トレーニング。">
-  <meta name="twitter:image" content="https://mahjong-lab.github.io/mahjong-study/icons/icon-512.png">
-
-  <!-- Favicon & PWA Icons -->
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
-  <link rel="manifest" href="./manifest.json?v=20261120_v19">
-  <meta name="theme-color" content="#1b4d3e">
+  <link rel="manifest" href="./manifest.json?v=20261128_v37">
+  <meta name="theme-color" content="#0f766e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="麻雀トレーニング">
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans JP"', 'sans-serif'],
-            serif: ['"Kaisei Decol"', 'serif'],
-          },
-          colors: {
-            tatami: '#0f291e',
-            felt: '#1b4d3e',
-            feltLight: '#246350',
-            mahjongGold: '#f59e0b',
-            mahjongRed: '#e11d48',
-            tileBg: '#faf9f6',
-            tileBack: '#d97706',
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- 共通麻雀スタイル -->
-  <link rel="stylesheet" href="./css/mahjong.css?v=20261120_v19">
-</head>
-<body class="page-main bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-amber-200">
-
-  <!-- ヘッダー -->
-  <header class="bg-gradient-to-r from-emerald-900 via-felt to-emerald-950 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 cursor-pointer min-w-0" onclick="app.showHome()">
-        <span class="text-xl sm:text-2xl filter drop-shadow flex-shrink-0">🀄</span>
-        <div class="min-w-0">
-          <h1 class="text-[15px] sm:text-lg font-bold tracking-tight font-serif flex items-center gap-1.5 whitespace-nowrap">
-            <span>麻雀トレーニングボード</span>
-            <span class="hidden sm:inline-block text-xs bg-amber-500/30 text-amber-300 font-sans px-2 py-0.5 rounded-full border border-amber-400/40 font-normal whitespace-nowrap">基礎マスター</span>
-          </h1>
-          <p class="text-[10px] sm:text-xs text-emerald-200/80 truncate">カンペ常備！計算なしでパターンを掴む</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button onclick="app.openCheatSheet()" class="flex items-center gap-1 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white font-bold px-2.5 sm:px-3 py-1.5 rounded-lg shadow-md transition transform active:scale-95 text-xs sm:text-sm border border-amber-300/40 whitespace-nowrap">
-          <i data-lucide="book-open" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i>
-          <span>カンペ 📖</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- メインコンテンツ領域 -->
-  <main class="flex-1 max-w-4xl w-full mx-auto p-2.5 sm:p-5 pb-24 flex flex-col">
-
-    <!-- 1. ホーム画面 -->
-    <section id="homeView" class="space-y-6">
-
-      <!-- 初心者応援バナー -->
-      <div class="bg-gradient-to-br from-emerald-800 to-felt text-white rounded-2xl p-5 shadow-lg border border-emerald-700/50 relative overflow-hidden">
-        <div class="absolute -right-6 -bottom-8 opacity-10 text-9xl select-none font-serif">🀄</div>
-        <div class="relative z-10">
-          <div class="flex items-center justify-between mb-2">
-            <span class="inline-flex items-center gap-1 bg-white/20 text-white text-xs font-semibold px-2.5 py-1 rounded-full backdrop-blur-sm">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
-              挫折ゼロの麻雀レッスン
-            </span>
-            <div id="userLevelBadge" class="text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-500/40 px-3 py-1 rounded-full">
-              雀士ランク: 入門・初級
-            </div>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-bold font-serif mb-1">
-            大丈夫！符計算の数式は一切出ません。
-          </h2>
-          <p class="text-emerald-100 text-xs sm:text-sm leading-relaxed mb-4">
-            「見ながら解く」「パターンで覚える」のが最短ルートです。<br class="hidden sm:inline">
-            右上カンペはいつでも見放題！まずは1分、3問サクッと解いてみましょう。
-          </p>
-
-          <button onclick="app.startQuiz('quick3')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-slate-900 font-bold px-6 py-3.5 rounded-xl shadow-lg transform transition active:scale-95 text-base sm:text-lg">
-            <i data-lucide="play" class="w-5 h-5 fill-slate-900"></i>
-            <span>今日の3問 サクッと特訓（約1分）</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 超入門パズル（麻雀ファーストステップ）への導線カード -->
-      <div class="bg-gradient-to-r from-teal-50 to-amber-50/70 rounded-2xl p-4 sm:p-5 border-2 border-teal-300/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5">
-        <div class="flex items-start gap-3">
-          <div class="w-11 h-11 rounded-xl bg-teal-600 text-white flex items-center justify-center text-2xl flex-shrink-0 shadow-sm">
-            🧩
-          </div>
-          <div>
-            <div class="inline-flex items-center gap-1.5 mb-0.5">
-              <span class="text-[11px] font-bold bg-teal-700 text-white px-2 py-0.5 rounded-full">ゼロからの超入門</span>
-              <span class="text-xs font-bold text-teal-800">14枚見るのがまだ難しい方へ</span>
-            </div>
-            <h3 class="font-bold text-slate-800 text-sm sm:text-base">『麻雀ファーストステップ』で3枚パズル・8枚麻雀から始める！</h3>
-            <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">牌の絵柄 → 3枚ブロック穴埋め → 8枚ミニ麻雀 → 補助輪つき13枚と、ゲーム感覚で基礎が身につきます。</p>
-          </div>
-        </div>
-        <a id="linkToBeginnerBoard" href="./beginner.html" class="w-full sm:w-auto text-center whitespace-nowrap bg-teal-700 hover:bg-teal-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow transition flex items-center justify-center gap-1.5">
-          <span>パズル超入門へ</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </a>
-      </div>
-
-      <!-- 学習ステップ一覧カード -->
-      <div>
-        <h3 class="text-base font-bold text-slate-700 mb-3 flex items-center gap-2">
-          <i data-lucide="compass" class="w-5 h-5 text-emerald-700"></i>
-          <span>テーマ別カリキュラム</span>
-          <span class="text-xs text-slate-500 font-normal">（気になるものから自由に選べます）</span>
-        </h3>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-
-          <div onclick="app.startQuiz('yaku')" class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md border border-slate-200/80 hover:border-emerald-500/80 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">ステップ 1</span>
-                <span class="text-xs text-slate-400">2〜3択で直感</span>
-              </div>
-              <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 text-base mb-1 flex items-center gap-1.5">
-                <span>牌を見て役を当てる！</span>
-                <span class="text-base">🀐</span>
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                並んでいる牌姿を見て「このアガリ役は？」を2〜3択で判定。タンヤオ、平和、役牌など基本役を復習！
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>スタートする</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-          <div onclick="app.startQuiz('phase1')" class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md border border-slate-200/80 hover:border-emerald-500/80 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">ステップ 2</span>
-                <span class="text-xs text-slate-400">○ × の2択</span>
-              </div>
-              <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 text-base mb-1 flex items-center gap-1.5">
-                <span>鳴いていい手？ ダメな手？</span>
-                <span class="text-xs bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded">最重要</span>
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                「ポン・チーしたら役が消えてアガれない！」を確実に防ぐ。鳴いても役が残るか即座に判定する特訓。
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>スタートする</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-          <div onclick="app.startQuiz('phase2')" class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md border border-slate-200/80 hover:border-emerald-500/80 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">ステップ 3</span>
-                <span class="text-xs text-slate-400">指折りカウント</span>
-              </div>
-              <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 text-base mb-1">
-                この手、何飜（ハン）？
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                点数申告の第一歩。「リーチ(1)＋タンヤオ(1)＋ドラ(1)＝3飜！」と指折り足し算する感覚を掴む。
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>スタートする</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-          <div onclick="app.startQuiz('phase3')" class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md border border-slate-200/80 hover:border-emerald-500/80 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">ステップ 4</span>
-                <span class="text-xs text-slate-400">実戦の8割カバー</span>
-              </div>
-              <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 text-base mb-1">
-                「子」の超頻出4大点数
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                鳴き手は「1000→2000→3900」、門前ロンは「1300→2600→5200」のリズムで反射的に選べるように！
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>スタートする</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-          <div onclick="app.startQuiz('phase4')" class="bg-white rounded-xl p-4 shadow-sm hover:shadow-md border border-slate-200/80 hover:border-emerald-500/80 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800">ステップ 5</span>
-                <span class="text-xs text-slate-400">親番＆ツモコール</span>
-              </div>
-              <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 text-base mb-1">
-                親の点数 & ツモ申告
-              </h4>
-              <p class="text-xs text-slate-600 leading-relaxed">
-                親の1.5倍（1500, 2900, 5800）と「1000オール」「2000・1000」のツモ申告を耳と目で定着。
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-emerald-700 font-semibold">
-              <span>スタートする</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-          <div onclick="app.openCheatSheet()" class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-4 shadow-sm hover:shadow-md border border-amber-200 transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">常時閲覧OK</span>
-                <span class="text-xs text-amber-700 font-medium">暗記不要</span>
-              </div>
-              <h4 class="font-bold text-amber-900 group-hover:text-amber-700 text-base mb-1 flex items-center gap-1.5">
-                <i data-lucide="book-open" class="w-4 h-4 text-amber-600"></i>
-                <span>カンペ早見表を開く</span>
-              </h4>
-              <p class="text-xs text-amber-800/80 leading-relaxed">
-                「鳴きOK役」「点数早見表」「ツモ払い」を一枚に集約。対局中にも手元に置いて使えるバイブル！
-              </p>
-            </div>
-            <div class="mt-3 pt-2 border-t border-amber-200/60 flex items-center justify-between text-xs text-amber-800 font-semibold">
-              <span>今すぐ見る</span>
-              <i data-lucide="chevron-right" class="w-4 h-4 transform group-hover:translate-x-1 transition"></i>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- 進捗・スタッツ -->
-      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xl">
-            🀄
-          </div>
-          <div>
-            <div class="text-xs text-slate-500">これまでの練習記録</div>
-            <div class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <span>正解数: <strong id="statTotalCorrect" class="text-emerald-600 text-base">0</strong> 問</span>
-              <span class="text-slate-300">|</span>
-              <span>連続正解: <strong id="statStreak" class="text-amber-600 text-base">0</strong> 回 🔥</span>
-            </div>
-          </div>
-        </div>
-        <div class="text-xs text-slate-400 text-center sm:text-right">
-          自分のペースで大丈夫！<br>1日1回開くだけで花丸です 💮
-        </div>
-      </div>
-
-    </section>
-
-    <!-- 2. クイズ実行画面 -->
-    <section id="quizView" class="hidden space-y-3.5 flex-1 flex flex-col">
-
-      <!-- プログレスバー & ヘッダー -->
-      <div class="flex flex-wrap items-center justify-between text-xs text-slate-500 px-1 gap-2">
-        <div class="flex items-center gap-2">
-          <button onclick="app.showHome()" class="p-1 rounded hover:bg-slate-200 text-slate-600 transition flex items-center gap-1">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>もどる</span>
-          </button>
-          <span id="quizCategoryBadge" class="bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded">役の復習</span>
-        </div>
-
-        <div id="formatToggleContainer" class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg border border-slate-300 text-[11px]">
-          <span class="text-slate-500 px-1.5 hidden sm:inline font-medium">形式:</span>
-          <button id="formatBtnChoice" onclick="app.toggleFormat('choice')" class="px-2 py-1 rounded-md font-bold bg-white text-emerald-800 shadow-sm transition">
-            2〜3択
-          </button>
-          <button id="formatBtnChips" onclick="app.toggleFormat('chips')" class="px-2 py-1 rounded-md font-bold text-slate-600 hover:text-slate-900 transition">
-            役一覧から選ぶ
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5 font-bold text-slate-700">
-          <span>問題</span>
-          <span id="currentQuestionNum" class="text-emerald-700 text-sm">1</span>
-          <span>/</span>
-          <span id="totalQuestionsNum">3</span>
-        </div>
-      </div>
-
-      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-        <div id="quizProgressBar" class="bg-gradient-to-r from-emerald-500 to-amber-500 h-full w-1/3 transition-all duration-300"></div>
-      </div>
-
-      <!-- 問題カード（雀卓風デザイン） -->
-      <div class="bg-felt text-white rounded-2xl p-4 sm:p-6 shadow-xl border-4 border-emerald-950 flex flex-col justify-between relative overflow-hidden">
-        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-black/10 to-black/30 pointer-events-none"></div>
-
-        <!-- 状況バッジ（東場・親/子・ツモ/ロン・ドラ表示王牌） -->
-        <div class="relative z-10 flex flex-wrap items-center gap-2 mb-3">
-          <span id="badgeRound" onclick="TermHelper.open('bakaze', event)" class="bg-emerald-900/90 hover:bg-emerald-800 text-emerald-200 text-xs px-2.5 py-1 rounded-md border border-emerald-700/60 font-medium cursor-pointer">
-            東1局・東場
-          </span>
-          <span id="badgePlayer" onclick="TermHelper.open('jikaze', event)" class="bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs px-2.5 py-1 rounded-md border border-amber-600/50 font-medium cursor-pointer">
-            子（南家）
-          </span>
-          <span id="badgeAgariType" class="bg-rose-900/90 text-rose-200 text-xs px-2.5 py-1 rounded-md border border-rose-700/60 font-medium">
-            ロンアガリ
-          </span>
-          <button type="button" id="badgeDora" onclick="TermHelper.open('dora_ind', event)" class="bg-black/30 hover:bg-black/45 text-white text-xs px-2.5 py-1 rounded-lg border border-amber-400/35 flex items-center gap-1.5 transition cursor-pointer shadow-inner" title="タップでドラ表示牌のルールを確認">
-            <span class="border-b border-dotted border-amber-300 text-amber-200 font-bold text-[11px] whitespace-nowrap">ドラ表示</span>
-            <span id="doraTilePreview" class="inline-flex items-center gap-0.5"></span>
-          </button>
-        </div>
-
-        <!-- 設問テキスト -->
-        <div class="relative z-10 mb-3">
-          <h3 id="questionText" class="text-base sm:text-xl font-bold font-serif leading-snug tracking-wide text-white drop-shadow">
-            この手牌でアガりました。成立している役は？
-          </h3>
-          <p id="questionSubtext" class="text-xs sm:text-sm text-emerald-200/90 mt-1"></p>
-        </div>
-
-        <!-- 牌姿表示エリア（7牌折り返し ＋ 独立アガリ牌レイアウト） -->
-        <div class="relative z-10 bg-tatami/80 px-2 py-3 sm:p-4 rounded-xl border border-emerald-700/50 shadow-inner my-1.5 flex flex-col items-center justify-center">
-          <div id="tileHandContainer" class="w-full flex flex-col items-center justify-center gap-2 py-1"></div>
-          <div id="tileHandCaption" class="text-[11px] text-emerald-300/80 mt-2 text-center">
-            手牌は7枚で折り返し｜右の独立枠が【アガリ牌】です
-          </div>
-        </div>
-
-        <!-- ヒントボタン -->
-        <div class="relative z-10 flex justify-end mt-2">
-          <button onclick="app.showHint()" class="text-xs text-amber-300 hover:text-amber-200 flex items-center gap-1 bg-black/20 hover:bg-black/40 px-2.5 py-1 rounded transition">
-            <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-300"></i>
-            <span>ヒントを見る</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- ヒント表示ボックス -->
-      <div id="hintBox" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-3 text-xs sm:text-sm leading-relaxed flex items-start gap-2 shadow-sm">
-        <i data-lucide="info" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
-        <div id="hintContent">ヒント内容</div>
-      </div>
-
-      <!-- 用語チップバー -->
-      <div id="quizTermChips" class="hidden"></div>
-
-      <!-- 回答選択肢エリア -->
-      <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 my-1"></div>
-
-      <!-- 「盤面を見る」でポップアップを閉じた時だけ出るスリム進行バー（解説重複なし） -->
-      <div id="peekActionBar" class="hidden flex items-center justify-between gap-2 bg-white border border-emerald-200 rounded-xl p-2.5 shadow-sm">
-        <button type="button" onclick="app.openResultModal()" class="flex-1 bg-amber-50 hover:bg-amber-100 text-emerald-900 border border-amber-300 font-bold py-2.5 px-3 rounded-lg text-xs sm:text-sm transition">
-          📖 回答ポップアップを開く
-        </button>
-        <button type="button" onclick="app.nextQuestion()" class="flex-1 bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-2.5 px-3 rounded-lg shadow text-xs sm:text-sm transition flex items-center justify-center gap-1">
-          <span>次の問題へ</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-    </section>
-
-    <!-- 3. セッション完了画面 -->
-    <section id="resultView" class="hidden space-y-6 flex-1 flex flex-col justify-center items-center py-6 text-center">
-      <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-xl border border-slate-200 max-w-md w-full relative overflow-hidden">
-        <div class="w-20 h-20 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center text-4xl mb-3 shadow-inner">
-          💮
-        </div>
-        <h3 class="text-2xl font-bold font-serif text-slate-800 mb-1">
-          本日の特訓完了！お見事！
-        </h3>
-        <p class="text-xs sm:text-sm text-slate-500 mb-5">
-          1セッションクリア！あなたの牌感覚が着実に定着しています。
-        </p>
-
-        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 mb-5 space-y-2">
-          <div class="flex justify-between items-center text-xs text-slate-600">
-            <span>正解数</span>
-            <span class="font-bold text-slate-800 text-base"><span id="resultScore" class="text-emerald-600 text-xl font-bold">3</span> / <span id="resultTotal">3</span></span>
-          </div>
-          <div class="flex justify-between items-center text-xs text-slate-600">
-            <span>正答率</span>
-            <span id="resultAccuracy" class="font-bold text-amber-600 text-sm">100%</span>
-          </div>
-          <div class="flex justify-between items-center text-xs text-slate-600">
-            <span>現在の連続正解</span>
-            <span id="resultStreak" class="font-bold text-slate-800 text-sm">3問連続 🔥</span>
-          </div>
-        </div>
-
-        <div id="resultMessage" class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-xs leading-relaxed mb-5"></div>
-
-        <div class="space-y-2.5">
-          <button onclick="app.restartCategory()" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>もう1回同じテーマをやる</span>
-          </button>
-          <button onclick="app.showHome()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl transition text-sm">
-            <span>ホームにもどる</span>
-          </button>
-        </div>
-
-        <!-- SNS / LINE シェアセクション -->
-        <div class="mt-5 pt-4 border-t border-slate-200">
-          <div class="text-[11px] font-bold text-slate-500 mb-2.5 flex items-center justify-center gap-1">
-            <span>🎉 結果をシェア・保存する</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2 mb-2">
-            <button type="button" onclick="app.shareResult('line')" class="bg-[#06c755] hover:bg-[#05b34c] text-white font-bold py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-xs active:scale-95">
-              <span>LINEで送る 💬</span>
-            </button>
-            <button type="button" onclick="app.shareResult('x')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 text-xs active:scale-95">
-              <span>Xでポスト 𝕏</span>
-            </button>
-          </div>
-          <button type="button" id="mainCopyBtn" onclick="app.shareResult('copy', this)" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-3 rounded-xl border border-slate-300/70 transition flex items-center justify-center gap-1.5 text-xs active:scale-95">
-            <span>📋 結果テキストをコピー</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- 回答結果 ＋ 関連麻雀用語ポップアップモーダル -->
-  <div id="resultTermModal" onclick="if(event.target===this)app.closeResultModal(true)" class="fixed inset-0 bg-black/65 z-50 hidden backdrop-blur-sm flex justify-center items-center p-3.5 sm:p-5">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-pop-in border-2 border-emerald-800/30 flex flex-col max-h-[88vh]">
-      <!-- モーダルヘッダー（タイトルがボタンに被らないようflex-1と折り返しを設定） -->
-      <div id="modalHeaderBar" class="px-4 py-3 flex items-center justify-between gap-3 bg-emerald-700 text-white flex-shrink-0">
-        <div class="flex items-center gap-2.5 flex-1 min-w-0">
-          <span id="modalStatusIcon" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-lg font-bold flex-shrink-0">⭕</span>
-          <div class="flex-1 min-w-0">
-            <h4 id="modalStatusTitle" class="font-bold text-xs sm:text-sm leading-tight break-words text-white">ナイスアガリ！完璧です！</h4>
-            <div id="modalCallStamp" class="mt-1 inline-flex items-center text-[10px] sm:text-[11px] font-black bg-amber-300 text-slate-900 px-2 py-0.5 rounded-full shadow-sm">🀄 ロン！</div>
-          </div>
-        </div>
-        <button type="button" onclick="app.closeResultModal(true)" class="text-[11px] font-bold bg-white/20 hover:bg-white/30 text-white border border-white/30 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap flex-shrink-0 self-center shadow-sm">
-          盤面を見る
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-5 space-y-3 overflow-y-auto min-h-0 flex-1">
-        <div id="modalCorrectAnswer" class="hidden text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></div>
-        <p id="modalExplanation" class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium"></p>
-
-        <div id="modalTermBox" class="bg-gradient-to-br from-amber-50 via-amber-50/70 to-emerald-50/60 border-2 border-amber-300/90 rounded-xl p-3.5 shadow-sm">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-full">
-              <span>📖</span>
-              <span>ポイント用語</span>
-            </span>
-          </div>
-          <div class="flex items-baseline gap-2 flex-wrap mt-1">
-            <span id="modalTermWord" class="text-base sm:text-lg font-black text-slate-900 font-serif">断么九</span>
-            <span id="modalTermReading" class="text-xs font-bold text-emerald-800 bg-emerald-100/90 px-2 py-0.5 rounded-md">タンヤオ</span>
-          </div>
-          <div id="modalTermSummary" class="hidden my-2 bg-amber-100/90 text-amber-950 font-bold text-xs px-3 py-1.5 rounded-lg border border-amber-300/80 flex items-start gap-1.5 leading-snug shadow-sm">
-            <span class="flex-shrink-0 text-sm">💡</span>
-            <div>
-              <span class="text-[10px] text-amber-800/80 font-normal block">ざっくり言うと：</span>
-              <span id="modalTermSummaryText"></span>
-            </div>
-          </div>
-          <div id="modalTermTiles" class="mj-modal-tiles flex items-center gap-1 my-2 empty:hidden"></div>
-          <p id="modalTermDesc" class="text-xs sm:text-sm text-slate-700 leading-relaxed mt-1"></p>
-        </div>
-      </div>
-
-      <div class="px-4 pb-4 pt-1 bg-white space-y-2 flex-shrink-0">
-        <button type="button" id="modalRetryBtn" onclick="app.retryCurrentQuestion()" class="hidden w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-[0.98] text-slate-900 font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm sm:text-base border border-amber-500/30">
-          <span>💡 もう一度選び直す！</span>
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="modalNextBtn" onclick="app.nextQuestion()" class="w-full bg-gradient-to-r from-emerald-700 to-felt hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
-          <span id="modalNextBtnText">次の問題へすすむ</span>
-          <i data-lucide="arrow-right" class="w-5 h-5"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- カンニングペーパー（チートシート）スライドシートモーダル -->
-  <div id="cheatSheetModal" onclick="if(event.target===this)app.closeCheatSheet()" class="fixed inset-0 bg-black/60 z-50 hidden backdrop-blur-sm transition-opacity opacity-0 flex justify-center items-end sm:items-center p-0 sm:p-4">
-    <div id="cheatSheetContent" class="bg-white w-full max-w-2xl max-h-[90vh] sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col overflow-hidden transform translate-y-full sm:translate-y-0 transition-transform duration-300">
-      <div class="bg-gradient-to-r from-emerald-900 to-felt text-white px-5 py-3.5 flex items-center justify-between border-b border-emerald-800 flex-shrink-0">
-        <div class="flex items-center gap-2">
-          <span class="text-xl">📖</span>
-          <div>
-            <h3 class="font-bold font-serif text-base sm:text-lg flex items-center gap-1.5">
-              <span>役・点数 早見表カンペ</span>
-            </h3>
-            <p class="text-[11px] text-emerald-200">実戦でも見ながら打てばミスなし安心！</p>
-          </div>
-        </div>
-        <button onclick="app.closeCheatSheet()" class="p-1.5 rounded-full hover:bg-white/10 text-white transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-2 border-b border-slate-200 bg-slate-100 text-xs font-bold flex-shrink-0">
-        <button onclick="app.switchTab('tabNaki')" id="tabBtnNaki" class="px-2.5 py-2 rounded-lg border-2 border-emerald-700 text-emerald-800 bg-white shadow-xs flex items-center justify-center gap-1 transition">
-          <span>① 鳴いてOK / NG</span>
-        </button>
-        <button onclick="app.switchTab('tabYaku')" id="tabBtnYaku" class="px-2.5 py-2 rounded-lg border-2 border-transparent text-slate-600 hover:text-slate-800 bg-white/60 hover:bg-white flex items-center justify-center gap-1 transition">
-          <span>② 超基本役 6選</span>
-        </button>
-        <button onclick="app.switchTab('tabChild')" id="tabBtnChild" class="px-2.5 py-2 rounded-lg border-2 border-transparent text-slate-600 hover:text-slate-800 bg-white/60 hover:bg-white flex items-center justify-center gap-1 transition">
-          <span>③ 子の点数 4大パターン</span>
-        </button>
-        <button onclick="app.switchTab('tabParent')" id="tabBtnParent" class="px-2.5 py-2 rounded-lg border-2 border-transparent text-slate-600 hover:text-slate-800 bg-white/60 hover:bg-white flex items-center justify-center gap-1 transition">
-          <span>④ 親・ツモ申告</span>
-        </button>
-      </div>
-
-      <div class="p-4 sm:p-6 overflow-y-auto min-h-0 space-y-4 text-xs sm:text-sm text-slate-700 flex-1">
-        <!-- タブ1: 鳴きOK / NG -->
-        <div id="tabNaki" class="space-y-4">
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-            <div class="flex items-center justify-between mb-2 flex-wrap gap-1">
-              <h4 class="font-bold text-slate-800 flex items-center gap-1.5 text-xs sm:text-sm">
-                <span>📢</span>
-                <span>麻雀の5大発声と意味（いつ言うの？）</span>
-              </h4>
-              <span class="text-[10px] text-teal-800 bg-teal-100 font-bold px-2 py-0.5 rounded-full">タップで解説を見る</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-              <!-- ポン -->
-              <div onclick="TermHelper.open('pon', event)" class="bg-white hover:bg-emerald-50 active:scale-98 border border-slate-200 hover:border-emerald-500 rounded-xl p-2.5 shadow-2xs transition cursor-pointer flex flex-col justify-between">
-                <div class="flex items-center justify-between sm:block mb-1">
-                  <span class="font-black text-emerald-800 text-sm sm:text-base">ポン！</span>
-                  <span class="text-[10px] bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.5 rounded">誰からでもOK</span>
-                </div>
-                <div class="text-[11px] text-slate-600 leading-snug">
-                  <strong>同じ牌3枚</strong>を作るときに宣言
-                </div>
-              </div>
-              <!-- チー -->
-              <div onclick="TermHelper.open('chi', event)" class="bg-white hover:bg-emerald-50 active:scale-98 border border-slate-200 hover:border-emerald-500 rounded-xl p-2.5 shadow-2xs transition cursor-pointer flex flex-col justify-between">
-                <div class="flex items-center justify-between sm:block mb-1">
-                  <span class="font-black text-emerald-800 text-sm sm:text-base">チー！</span>
-                  <span class="text-[10px] bg-teal-100 text-teal-900 font-bold px-1.5 py-0.5 rounded">左隣からだけ</span>
-                </div>
-                <div class="text-[11px] text-slate-600 leading-snug">
-                  <strong>階段3枚</strong>を作るときに宣言
-                </div>
-              </div>
-              <!-- カン -->
-              <div onclick="TermHelper.open('kan', event)" class="bg-white hover:bg-emerald-50 active:scale-98 border border-slate-200 hover:border-emerald-500 rounded-xl p-2.5 shadow-2xs transition cursor-pointer flex flex-col justify-between">
-                <div class="flex items-center justify-between sm:block mb-1">
-                  <span class="font-black text-emerald-800 text-sm sm:text-base">カン！</span>
-                  <span class="text-[10px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded">4枚揃える</span>
-                </div>
-                <div class="text-[11px] text-slate-600 leading-snug">
-                  <strong>同じ牌4枚</strong>組＆ドラが1枚増える！
-                </div>
-              </div>
-              <!-- ツモ -->
-              <div onclick="TermHelper.open('tsumo', event)" class="bg-white hover:bg-amber-50 active:scale-98 border border-amber-200 hover:border-amber-400 rounded-xl p-2.5 shadow-2xs transition cursor-pointer flex flex-col justify-between">
-                <div class="flex items-center justify-between sm:block mb-1">
-                  <span class="font-black text-amber-700 text-sm sm:text-base">ツモ！</span>
-                  <span class="text-[10px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded">自分でアガリ</span>
-                </div>
-                <div class="text-[11px] text-slate-600 leading-snug">
-                  自分で山から引いてアガリ！<strong>3人全員で支払い</strong>
-                </div>
-              </div>
-              <!-- ロン -->
-              <div onclick="TermHelper.open('ron', event)" class="bg-white hover:bg-rose-50 active:scale-98 border border-rose-200 hover:border-rose-400 rounded-xl p-2.5 shadow-2xs transition cursor-pointer flex flex-col justify-between">
-                <div class="flex items-center justify-between sm:block mb-1">
-                  <span class="font-black text-rose-700 text-sm sm:text-base">ロン！</span>
-                  <span class="text-[10px] bg-rose-100 text-rose-900 font-bold px-1.5 py-0.5 rounded">相手からアガリ</span>
-                </div>
-                <div class="text-[11px] text-slate-600 leading-snug">
-                  相手が捨てた牌でアガリ！<strong>捨てた人1人が支払い</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5">
-            <h4 class="font-bold text-rose-800 flex items-center gap-1.5 mb-2 text-sm">
-              <span class="bg-rose-600 text-white text-xs px-1.5 py-0.5 rounded">絶対NG</span>
-              <span>鳴いた瞬間に役が消える役（門前限定）</span>
-            </h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div class="bg-white p-2.5 rounded border border-rose-100">
-                <strong class="text-slate-800 block">🚫 平和（ピンフ）</strong>
-                <span class="text-slate-500">鳴いたら絶対ダメ！門前かつ両面待ち限定。</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-rose-100">
-                <strong class="text-slate-800 block">🚫 一盃口（イーペーコー）</strong>
-                <span class="text-slate-500">同じ並びが2組あっても鳴くと消滅。</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-rose-100">
-                <strong class="text-slate-800 block">🚫 リーチ（立直） / 門前ツモ</strong>
-                <span class="text-slate-500">鳴いたらリーチできません！</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-rose-100">
-                <strong class="text-slate-800 block">🚫 七対子（チートイツ）</strong>
-                <span class="text-slate-500">トイツが7組。ポンしたら成立しません。</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
-            <h4 class="font-bold text-emerald-800 flex items-center gap-1.5 mb-2 text-sm">
-              <span class="bg-emerald-600 text-white text-xs px-1.5 py-0.5 rounded">鳴いてOK</span>
-              <span>鳴いてもアガれる頼れる役たち</span>
-            </h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div class="bg-white p-2.5 rounded border border-emerald-100">
-                <strong class="text-emerald-900 block">⭕ 役牌（白・發・中・自風・場風）</strong>
-                <span class="text-slate-500">3枚集める（ポンする）だけで確定1飜！最速のアガリ役。</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-emerald-100">
-                <strong class="text-emerald-900 block">⭕ タンヤオ（鳴きタン）</strong>
-                <span class="text-slate-500">1・9・字牌を1枚も使わなければ、チー・ポンしても1飜！</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-emerald-100">
-                <strong class="text-emerald-900 block">⭕ 対々和（トイトイ）</strong>
-                <span class="text-slate-500">ポンしまくって3枚組（刻子）を4つ作れば2飜！</span>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-emerald-100">
-                <strong class="text-emerald-900 block">⭕ 混一色（ホンイツ）</strong>
-                <span class="text-slate-500">字牌＋1種類の色（マンズだけ等）。鳴いても2飜！</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900">
-            💡 <strong>迷ったらこれだけ確認！</strong><br>
-            「白・發・中があるか？」「1・9・字牌が全くないか？」<br>
-            どちらにも当てはまらないなら、鳴かない（門前で進める）のが一番安全です！
-          </div>
-        </div>
-
-        <!-- タブ2: 超基本役 6選 -->
-        <div id="tabYaku" class="hidden space-y-2.5">
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">立直（リーチ）</span>
-              <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">1飜（門前限定）</span>
-            </div>
-            <p class="text-xs text-slate-600">1回も鳴かずにテンパイして「リーチ！」と1000点棒を出す。裏ドラのチャンスあり！</p>
-          </div>
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">断么九（タンヤオ）</span>
-              <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">1飜（鳴きOK）</span>
-            </div>
-            <p class="text-xs text-slate-600">2〜8の数牌だけで4面子1雀頭を作る。1・9・字牌は1枚も入れない！</p>
-          </div>
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">役牌（ヤクハイ）</span>
-              <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">1飜（鳴きOK）</span>
-            </div>
-            <p class="text-xs text-slate-600">白・發・中、または場風（東場なら東）、自風（南家なら南）を3枚揃える。ポンでOK！</p>
-          </div>
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">平和（ピンフ）</span>
-              <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">1飜（門前限定）</span>
-            </div>
-            <p class="text-xs text-slate-600">すべて順子（階段）で頭が役牌以外、最後の待ちが両面（例: 2-3で1-4待ち）。鳴くと消えます。</p>
-          </div>
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">対々和（トイトイ）</span>
-              <span class="text-xs bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">2飜（鳴きOK）</span>
-            </div>
-            <p class="text-xs text-slate-600">4面子すべてを同じ牌3枚組（刻子）で揃える。ポンしまくってもOK！</p>
-          </div>
-          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-            <div class="flex justify-between items-center mb-1">
-              <span class="font-bold text-slate-800 text-sm">七対子（チートイツ）</span>
-              <span class="text-xs bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">2飜（門前限定）</span>
-            </div>
-            <p class="text-xs text-slate-600">対子（2枚組）が7組ある特殊な形。鳴きはできません。</p>
-          </div>
-        </div>
-
-        <!-- タブ3: 子の点数 4大パターン -->
-        <div id="tabChild" class="hidden space-y-4">
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-            <h4 class="font-bold text-emerald-800 text-sm mb-1">① 鳴き手（30符固定グループ）</h4>
-            <p class="text-xs text-slate-600 mb-2">「1000の倍々！」とリズムで覚えましょう。実戦の半分はこれ！</p>
-            <div class="grid grid-cols-4 gap-2 text-center text-xs">
-              <div class="bg-white p-2 rounded border border-emerald-200">
-                <div class="text-slate-400">1飜</div>
-                <div class="font-bold text-emerald-700 text-sm">1,000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-emerald-200">
-                <div class="text-slate-400">2飜</div>
-                <div class="font-bold text-emerald-700 text-sm">2,000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-emerald-200">
-                <div class="text-slate-400">3飜</div>
-                <div class="font-bold text-emerald-700 text-sm">3,900</div>
-                <div class="text-[10px] text-slate-400">約4000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-emerald-200">
-                <div class="text-slate-400">4〜5飜</div>
-                <div class="font-bold text-rose-700 text-sm">8,000</div>
-                <div class="text-[10px] text-rose-500">満貫!</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
-            <h4 class="font-bold text-blue-800 text-sm mb-1">② 門前ロン（40符固定グループ）</h4>
-            <p class="text-xs text-slate-600 mb-2">「1300の倍々！」（1300 → 2600 → 5200 → 満貫）</p>
-            <div class="grid grid-cols-4 gap-2 text-center text-xs">
-              <div class="bg-white p-2 rounded border border-blue-200">
-                <div class="text-slate-400">1飜</div>
-                <div class="font-bold text-blue-700 text-sm">1,300</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-blue-200">
-                <div class="text-slate-400">2飜</div>
-                <div class="font-bold text-blue-700 text-sm">2,600</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-blue-200">
-                <div class="text-slate-400">3飜</div>
-                <div class="font-bold text-blue-700 text-sm">5,200</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-blue-200">
-                <div class="text-slate-400">4〜5飜</div>
-                <div class="font-bold text-rose-700 text-sm">8,000</div>
-                <div class="text-[10px] text-rose-500">満貫!</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
-            <h4 class="font-bold text-rose-900 text-sm mb-1">③ 満貫〜役満（5飜以上の大物一覧・子）</h4>
-            <p class="text-xs text-slate-600 mb-2">5飜以上は符計算いらず！飜数だけで点数が決まります。</p>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-rose-600">満貫（4〜5飜）</div>
-                <div class="font-black text-rose-700 text-sm">8,000</div>
-                <div class="text-[10px] text-slate-500">ツモ 2000・4000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-orange-600">跳満（6〜7飜）</div>
-                <div class="font-black text-orange-700 text-sm">12,000</div>
-                <div class="text-[10px] text-slate-500">ツモ 3000・6000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-amber-600">倍満（8〜10飜）</div>
-                <div class="font-black text-amber-700 text-sm">16,000</div>
-                <div class="text-[10px] text-slate-500">ツモ 4000・8000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-purple-600">三倍満（11〜12飜）</div>
-                <div class="font-black text-purple-700 text-sm">24,000</div>
-                <div class="text-[10px] text-slate-500">ツモ 6000・12000</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-amber-300 col-span-2 sm:col-span-1">
-                <div class="text-[10px] font-bold text-amber-700">役満（13飜〜）</div>
-                <div class="font-black text-amber-800 text-sm">32,000</div>
-                <div class="text-[10px] text-slate-500">ツモ 8000・16000</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-slate-100 rounded-lg p-2.5 text-xs text-slate-600 space-y-1">
-            <div>⚠️ <strong>例外①（平和ロンだけ30符）</strong>：門前でも「ピンフのロンアガリ」だけは鳴き手と同じ（1000 / 2000 / 3900）になります。</div>
-            <div>⚠️ <strong>例外②（七対子は25符固定）</strong>：2飜 <strong>1,600</strong> → 3飜 <strong>3,200</strong> → 4飜 <strong>6,400</strong>（5飜から満貫8,000）になります。</div>
-          </div>
-        </div>
-
-        <!-- タブ4: 親・ツモ申告 -->
-        <div id="tabParent" class="hidden space-y-4">
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
-            <h4 class="font-bold text-amber-900 text-sm mb-1">① 親のロンアガリ（1〜3飜・子の1.5倍！）</h4>
-            <div class="grid grid-cols-4 gap-2 text-center text-xs mt-2">
-              <div class="bg-white p-2 rounded border border-amber-200">
-                <div class="text-slate-400">1飜</div>
-                <div class="font-bold text-amber-800 text-sm">1,500</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-amber-200">
-                <div class="text-slate-400">2飜</div>
-                <div class="font-bold text-amber-800 text-sm">2,900</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-amber-200">
-                <div class="text-slate-400">3飜</div>
-                <div class="font-bold text-amber-800 text-sm">5,800</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-amber-200">
-                <div class="text-slate-400">満貫</div>
-                <div class="font-bold text-rose-700 text-sm">12,000</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
-            <h4 class="font-bold text-rose-900 text-sm mb-1">② 親の満貫〜役満（ロン / ツモ一覧）</h4>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs mt-2">
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-rose-600">満貫（4〜5飜）</div>
-                <div class="font-black text-rose-700 text-sm">12,000</div>
-                <div class="text-[10px] text-slate-500">4000オール</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-orange-600">跳満（6〜7飜）</div>
-                <div class="font-black text-orange-700 text-sm">18,000</div>
-                <div class="text-[10px] text-slate-500">6000オール</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-amber-600">倍満（8〜10飜）</div>
-                <div class="font-black text-amber-700 text-sm">24,000</div>
-                <div class="text-[10px] text-slate-500">8000オール</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-rose-200">
-                <div class="text-[10px] font-bold text-purple-600">三倍満（11〜12飜）</div>
-                <div class="font-black text-purple-700 text-sm">36,000</div>
-                <div class="text-[10px] text-slate-500">12000オール</div>
-              </div>
-              <div class="bg-white p-2 rounded border border-amber-300 col-span-2 sm:col-span-1">
-                <div class="text-[10px] font-bold text-amber-700">役満（13飜〜）</div>
-                <div class="font-black text-amber-800 text-sm">48,000</div>
-                <div class="text-[10px] text-slate-500">16000オール</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
-            <h4 class="font-bold text-purple-900 text-sm mb-1">③ ツモったときのコール（リズムで言う！）</h4>
-            <div class="space-y-2 mt-2 text-xs">
-              <div class="bg-white p-2.5 rounded border border-purple-100">
-                <strong class="text-purple-900 block font-bold">親のツモ：「〇〇オール」</strong>
-                <span class="text-slate-600">子3人全員から均等にもらいます。</span>
-                <div class="mt-1 text-slate-800 font-bold">
-                  1000オール（2飜） / 2000オール（3飜） / 4000オール（満貫） / 6000オール（跳満） / 8000オール（倍満）
-                </div>
-              </div>
-              <div class="bg-white p-2.5 rounded border border-purple-100">
-                <strong class="text-purple-900 block font-bold">子のツモ：「親が半分、子2人が1/4ずつ払う」</strong>
-                <span class="text-slate-600">「子払い・親払い（または親・子）」でコール！</span>
-                <div class="mt-1 text-slate-800 font-bold">
-                  ・2飜(2000点相当) → 「500・1000」<br>
-                  ・3飜(3900点相当) → 「1000・2000」<br>
-                  ・満貫(8000点相当) → 「2000・4000」<br>
-                  ・跳満(12000点相当) → 「3000・6000」<br>
-                  ・倍満(16000点相当) → 「4000・8000」
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="p-3 bg-slate-100 border-t border-slate-200 text-center flex-shrink-0">
-        <button onclick="app.closeCheatSheet()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold px-6 py-2 rounded-lg text-xs sm:text-sm transition">
-          閉じて問題を解く
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- フッター -->
-  <footer class="bg-slate-200 border-t border-slate-300 pt-3 pb-24 text-center text-xs text-slate-500">
-    麻雀トレーニングボード 🀄 | <a id="footerLinkBeginner" href="./beginner.html" class="underline hover:text-emerald-700">超入門パズル（麻雀ファーストステップ）へ</a>
-  </footer>
-
-  <!-- 学習アプリ共通・下部2タブバー -->
-  <nav aria-label="学習モード切替" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t-2 border-slate-300 shadow-[0_-4px_14px_rgba(0,0,0,0.12)] px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-    <div class="max-w-4xl mx-auto grid grid-cols-2 gap-2">
-      <a href="./beginner.html" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-black text-sm sm:text-base bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition whitespace-nowrap">
-        <span class="text-lg leading-none">🧩</span>
-        <span>超入門パズル</span>
-      </a>
-      <a href="./index.html" aria-current="page" class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl font-black text-sm sm:text-base bg-emerald-700 text-white border border-emerald-800 shadow-sm whitespace-nowrap">
-        <span class="text-lg leading-none">🀄</span>
-        <span>実践トレーニング</span>
-      </a>
-    </div>
-  </nav>
-
-  <!-- モジュール読み込み -->
-  <script src="./js/shared/tile-renderer.js?v=20261127_v21"></script>
-  <script src="./js/shared/sound-engine.js?v=20261127_v21"></script>
-  <script src="./js/shared/term-dict.js?v=20261127_v21"></script>
-  <script src="./js/shared/share-helper.js?v=20261127_v21"></script>
-  <script src="./js/data/main-questions.js?v=20261127_v21"></script>
-  <script src="./js/main-app.js?v=20261127_v21"></script>
-
-  <!-- PWA Service Worker 登録 -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+  <meta name="apple-mobile-web-app-title" content="麻雀学習">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overflow: hidden;
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+    .tab-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #f8fafc;
+    }
+    .tab-frame.hidden {
+      display: none;
+    }
+    .dock {
+      flex-shrink: 0;
+      background: #ffffff;
+      border-top: 2px solid #cbd5e1;
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.1);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    }
+    .tabs {
+      max-width: 896px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tabs button {
+      border: 1.5px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 12px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .tabs button.active {
+      background: #15803d;
+      border-color: #166534;
+      color: #ffffff;
+      box-shadow: 0 2px 0 #14532d;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="stage">
+      <iframe id="frameBeginner" class="tab-frame" title="超入門パズル"></iframe>
+      <iframe id="frameTraining" class="tab-frame hidden" title="実践トレーニング"></iframe>
+    </div>
+    <nav class="dock" aria-label="学習モード切替">
+      <div class="tabs" role="tablist">
+        <button id="btnTabBeginner" type="button" class="active" onclick="StudyShell.setTab('beginner')">
+          <span>🧩</span><span>超入門パズル</span>
+        </button>
+        <button id="btnTabTraining" type="button" onclick="StudyShell.setTab('training')">
+          <span>🀄</span><span>実践トレーニング</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    const StudyShell = (function() {
+      let loadedBeginner = false;
+      let loadedTraining = false;
+
+      function setTab(tab) {
+        const isBeg = tab !== 'training';
+        const fB = document.getElementById('frameBeginner');
+        const fT = document.getElementById('frameTraining');
+        const bB = document.getElementById('btnTabBeginner');
+        const bT = document.getElementById('btnTabTraining');
+
+        if (isBeg && !loadedBeginner) {
+          loadedBeginner = true;
+          fB.src = './beginner.html?embed=1';
+        }
+        if (!isBeg && !loadedTraining) {
+          loadedTraining = true;
+          fT.src = './training.html?embed=1';
+        }
+        fB.classList.toggle('hidden', !isBeg);
+        fT.classList.toggle('hidden', isBeg);
+        bB.classList.toggle('active', isBeg);
+        bT.classList.toggle('active', !isBeg);
+      }
+
+      const initTab = location.search.indexOf('tab=training') >= 0 ? 'training' : 'beginner';
+      setTab(initTab);
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('./sw.js').catch(function() {});
+        });
+      }
+
+      return { setTab };
+    })();
   </script>
 </body>
 </html>
