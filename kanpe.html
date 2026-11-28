@@ -4,30 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>麻雀カンペ</title>
-  <meta name="description" content="対局中に0.05秒で開いてタップだけで点数計算・カメラ待ち牌判定・点数表・役牌例が確認できる、スマホ特化の超軽量麻雀カンペ。">
+  <meta name="description" content="対局中に0.05秒で開いてタップだけで点数計算・カメラ待ち牌判定・点数表・役牌例が確認できる、見やすいスマホ特化麻雀カンペ。">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=20261120_v19">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=20261120_v19">
-  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v33">
-  <meta name="theme-color" content="#081c14">
+  <link rel="manifest" href="./manifest-kanpe.json?v=20261128_v34">
+  <meta name="theme-color" content="#14532d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="麻雀カンペ">
   <style>
     :root {
-      --bg: #081c14;
-      --bg-deep: #05130d;
-      --panel: #0e291e;
-      --panel2: #153829;
-      --border: #28543f;
-      --text: #f3f7f4;
-      --muted: #93b5a4;
-      --gold: #f5c451;
-      --gold-dim: #c9a227;
-      --jade: #34d399;
-      --rose: #fb7185;
-      --tile-face-top: #fffdf7;
-      --tile-face-bot: #f2e8d2;
-      --tile-back: #b45309;
+      --felt: #14532d;
+      --felt-deep: #0f3f22;
+      --card: #faf8f3;
+      --card-sub: #ede7d9;
+      --border: #cbbda3;
+      --ink: #111827;
+      --ink-sub: #475569;
+      --green: #15803d;
+      --green-dark: #166534;
+      --red: #b91c1c;
+      --red-dark: #7f1d1d;
+      --amber: #b45309;
+      --amber-dark: #78350f;
+      --gold: #fde047;
     }
     *, *::before, *::after {
       box-sizing: border-box;
@@ -40,8 +40,8 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      background: radial-gradient(circle at 50% 0%, #103525 0%, var(--bg) 60%, var(--bg-deep) 100%);
-      color: var(--text);
+      background: linear-gradient(180deg, #166534 0%, var(--felt) 35%, var(--felt-deep) 100%);
+      color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow: hidden;
@@ -66,155 +66,133 @@
     .view.camera-view {
       padding: 0;
       overflow: hidden;
-      background: var(--bg);
+      background: #081c14;
     }
     .cam-frame {
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
-      background: var(--bg);
+      background: #081c14;
     }
 
-    /* ===== タブ1: 全自動卓スコアボード ＋ 自然な入力順 ===== */
+    /* ===== タブ1: 全自動卓スコアボード ＋ 白い牌カード ===== */
     .calc-view {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
     }
     .result-card {
       position: sticky;
       top: 0;
       z-index: 12;
-      background: linear-gradient(180deg, #0a1812 0%, #050d09 100%);
-      border: 1.5px solid var(--gold-dim);
-      border-radius: 13px;
-      padding: 9px 11px 10px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(245, 196, 81, 0.25);
-    }
-    .result-card::after {
-      content: "";
-      display: block;
-      height: 2px;
-      margin-top: 7px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, transparent 0%, rgba(245,196,81,0.5) 20%, rgba(220,38,38,0.8) 50%, rgba(245,196,81,0.5) 80%, transparent 100%);
+      background: #111827;
+      border: 2px solid #eab308;
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
     .result-card.is-limit {
-      border-color: var(--gold);
-      background: linear-gradient(180deg, #271a06 0%, #100b03 100%);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 14px rgba(245, 196, 81, 0.2);
+      background: #1c1004;
+      border-color: #facc15;
     }
     .result-card.is-empty {
-      border-color: var(--border);
-      background: linear-gradient(180deg, #0b2117 0%, #07160f 100%);
-    }
-    .result-card.is-empty::after {
-      opacity: 0.35;
+      border-color: #334155;
     }
     .res-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
     .res-meta {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
-      color: var(--jade);
+      color: #86efac;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .res-meta.amber { color: var(--gold); }
     .res-badge {
-      padding: 2px 7px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 900;
-      background: rgba(52, 211, 153, 0.16);
-      color: #a7f3d0;
-      border: 1px solid rgba(52, 211, 153, 0.3);
+      background: #166534;
+      color: #ffffff;
     }
     .res-badge.limit {
-      background: rgba(245, 196, 81, 0.2);
-      color: #fde68a;
-      border-color: rgba(245, 196, 81, 0.45);
+      background: #b45309;
+      color: #ffffff;
     }
     .btn-reset-sm {
-      border: 1px solid #35634b;
-      background: #133124;
-      color: #e6f2ec;
-      font-size: 12.5px;
+      border: 1.5px solid #94a3b8;
+      background: #1e293b;
+      color: #ffffff;
+      font-size: 13.5px;
       font-weight: 900;
-      padding: 7px 13px;
+      padding: 7px 14px;
       border-radius: 9px;
       cursor: pointer;
       white-space: nowrap;
-      box-shadow: 0 2px 0 #07150e;
     }
-    .btn-reset-sm:active { transform: translateY(1px); }
-    .res-main {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .btn-reset-sm:active { background: #334155; }
     .res-score {
-      font-size: 27px;
+      font-size: 31px;
       font-weight: 900;
       letter-spacing: -0.02em;
       color: var(--gold);
-      line-height: 1.12;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
-      text-shadow: 0 1px 8px rgba(245, 196, 81, 0.25);
     }
-    .res-score.honba-on { color: #fde047; }
     .res-call {
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 800;
-      color: #d7e8df;
-      margin-top: 2px;
+      color: #f8fafc;
+      margin-top: 3px;
     }
     .res-empty-msg {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
-      color: var(--muted);
-      padding: 3px 0;
+      color: #e2e8f0;
+      padding: 2px 0;
     }
     .res-warn {
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--rose);
-      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fda4af;
+      margin-top: 3px;
     }
 
-    /* 雀卓カード */
+    /* 白い牌テイストのカード */
     .c-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 11px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      gap: 9px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
     }
     .c-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 11.5px;
+      font-size: 14px;
       font-weight: 900;
-      color: var(--gold);
+      color: var(--green-dark);
+      border-bottom: 1.5px solid #e2dac9;
+      padding-bottom: 6px;
     }
     .c-hd span.sub {
-      color: var(--muted);
-      font-size: 10.5px;
+      color: var(--ink-sub);
+      font-size: 12px;
       font-weight: 800;
     }
 
@@ -222,12 +200,12 @@
     .sit-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 7px;
+      gap: 8px;
     }
     .seg {
       display: flex;
-      background: #071710;
-      border: 1px solid var(--border);
+      background: var(--card-sub);
+      border: 1.5px solid #c9bea7;
       border-radius: 10px;
       padding: 3px;
       gap: 3px;
@@ -236,47 +214,47 @@
       flex: 1;
       border: 0;
       background: transparent;
-      color: var(--muted);
-      font-size: 14px;
+      color: #334155;
+      font-size: 15px;
       font-weight: 900;
-      padding: 10px 3px;
+      padding: 11px 4px;
       border-radius: 8px;
       cursor: pointer;
     }
-    .seg button.active-ivory {
-      background: linear-gradient(180deg, var(--tile-face-top) 0%, var(--tile-face-bot) 100%);
-      color: #0f172a;
-      box-shadow: 0 2px 0 var(--tile-back);
+    .seg button.active-green {
+      background: var(--green);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--green-dark);
     }
-    .seg button.active-jade {
-      background: #10b981;
-      color: #022c22;
-      box-shadow: 0 2px 0 #047857;
+    .seg button.active-amber {
+      background: var(--amber);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--amber-dark);
     }
-    .seg button.active-gold {
-      background: var(--gold);
-      color: #1c1917;
-      box-shadow: 0 2px 0 #b45309;
+    .seg button.active-red {
+      background: var(--red);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--red-dark);
     }
 
-    /* 本場ステッパー（アガリ状況カード内＆点数表上部共通） */
+    /* 本場ステッパー */
     .honba-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #071710;
-      border: 1px solid var(--border);
+      background: var(--card-sub);
+      border: 1.5px solid #c9bea7;
       border-radius: 10px;
       padding: 3px 5px;
       gap: 4px;
     }
     .hb-btn {
-      width: 36px;
-      height: 36px;
-      border: 1px solid #2e6048;
-      background: var(--panel2);
-      color: var(--text);
-      font-size: 18px;
+      width: 40px;
+      height: 38px;
+      border: 1.5px solid #94a3b8;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 20px;
       font-weight: 900;
       border-radius: 8px;
       cursor: pointer;
@@ -284,19 +262,19 @@
       align-items: center;
       justify-content: center;
     }
-    .hb-btn:active { background: #1e4b37; }
+    .hb-btn:active { background: #e2e8f0; }
     .hb-val {
       flex: 1;
       text-align: center;
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 900;
-      color: var(--gold);
+      color: var(--red);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
-    .hb-val.zero { color: var(--muted); }
+    .hb-val.zero { color: var(--ink); }
 
-    /* ドラカウンターカード */
+    /* ドラカウンター */
     .dora-bar {
       display: flex;
       align-items: center;
@@ -304,16 +282,16 @@
       gap: 8px;
     }
     .dora-lbl {
-      font-size: 13.5px;
+      font-size: 15px;
       font-weight: 900;
-      color: var(--text);
+      color: var(--ink);
     }
     .dora-lbl small {
       display: block;
-      font-size: 10.5px;
-      color: var(--muted);
+      font-size: 12px;
+      color: var(--ink-sub);
       font-weight: 700;
-      margin-top: 1px;
+      margin-top: 2px;
     }
     .dora-ctrl {
       display: inline-flex;
@@ -321,40 +299,37 @@
       gap: 8px;
     }
     .dora-btn {
-      width: 46px;
-      height: 42px;
-      border: 1px solid #356950;
-      background: var(--panel2);
-      color: var(--text);
-      font-size: 20px;
+      width: 48px;
+      height: 44px;
+      border: 1.5px solid #94a3b8;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 22px;
       font-weight: 900;
       border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 0 #07160f;
+      box-shadow: 0 3px 0 #cbd5e1;
     }
-    .dora-btn:active { transform: translateY(1px); background: #1d4a36; }
+    .dora-btn:active { transform: translateY(1px); background: #e2e8f0; }
     .dora-val {
-      min-width: 52px;
+      min-width: 56px;
       text-align: center;
-      font-size: 17px;
+      font-size: 20px;
       font-weight: 900;
-      color: var(--gold);
+      color: var(--red);
       font-variant-numeric: tabular-nums;
     }
-    .dora-val.zero { color: var(--muted); }
+    .dora-val.zero { color: var(--ink-sub); }
 
-    /* 麻雀牌テイストの役・符チップ */
+    /* 麻雀牌チップ（白地×黒文字 → 選択で赤/橙＋白太字） */
     .ygrp-lbl {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 900;
-      color: #a7f3d0;
-      margin-top: 3px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
+      color: var(--ink-sub);
+      margin-top: 2px;
     }
     .chip-wrap {
       display: flex;
@@ -362,166 +337,185 @@
       gap: 8px;
     }
     .y-chip {
-      border: 1px solid #2c5c45;
-      background: linear-gradient(180deg, #163b2b 0%, #102d20 100%);
-      color: #e4f0ea;
-      font-size: 13.5px;
-      font-weight: 800;
-      padding: 10px 12px;
-      border-radius: 9px;
+      border: 1.5px solid #b8ae99;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+      padding: 11px 13px;
+      border-radius: 10px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       line-height: 1.15;
-      box-shadow: 0 3px 0 #06140d;
-      transition: transform 0.06s ease;
+      box-shadow: 0 3px 0 #c7bda8;
     }
-    .y-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #06140d; }
+    .y-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #c7bda8; }
     .y-chip .h-tag {
-      font-size: 10.5px;
-      font-weight: 900;
-      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-sub);
     }
-    /* 選択時＝本物の麻雀牌（象牙アイボリー＋飴色背面） */
     .y-chip.on {
-      background: linear-gradient(180deg, var(--tile-face-top) 0%, var(--tile-face-bot) 100%);
-      border-color: #fde68a;
-      color: #0f172a;
-      box-shadow: 0 3px 0 var(--tile-back), 0 4px 10px rgba(0, 0, 0, 0.45);
+      background: var(--red);
+      border-color: var(--red-dark);
+      color: #ffffff;
+      box-shadow: 0 3px 0 var(--red-dark);
     }
-    .y-chip.on .h-tag { color: #b91c1c; }
+    .y-chip.on .h-tag { color: #fecaca; }
     .y-chip.on-amber {
-      background: linear-gradient(180deg, #fef08a 0%, #f5c451 100%);
-      border-color: #fef9c3;
-      color: #1c1917;
-      box-shadow: 0 3px 0 #92400e, 0 4px 10px rgba(0, 0, 0, 0.45);
+      background: var(--amber);
+      border-color: var(--amber-dark);
+      color: #ffffff;
+      box-shadow: 0 3px 0 var(--amber-dark);
     }
-    .y-chip.on-amber .h-tag { color: #7c2d12; }
+    .y-chip.on-amber .h-tag { color: #fde68a; }
     .y-chip.on-ym {
-      background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
-      border-color: #fda4af;
-      color: #fff1f2;
-      box-shadow: 0 3px 0 #4c0519, 0 4px 10px rgba(0, 0, 0, 0.5);
+      background: #7f1d1d;
+      border-color: #eab308;
+      color: #fde047;
+      box-shadow: 0 3px 0 #450a0a;
     }
-    .y-chip.on-ym .h-tag { color: #fde68a; }
+    .y-chip.on-ym .h-tag { color: #ffffff; }
     .y-chip.disabled {
-      opacity: 0.3;
+      opacity: 0.35;
+      background: #e2e8f0;
+      color: #64748b;
       pointer-events: none;
       box-shadow: none;
     }
 
+    .btn-rare-toggle {
+      width: 100%;
+      margin-top: 4px;
+      border: 1.5px dashed #94a3b8;
+      background: var(--card-sub);
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 900;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-rare-toggle:active { background: #dfd7c5; }
+
     /* 符チップ & 解説ボックス */
     .fu-fixed-note {
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #a7f3d0;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      border-radius: 9px;
-      padding: 10px;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--green-dark);
+      background: #dcfce7;
+      border: 1.5px solid #86efac;
+      border-radius: 10px;
+      padding: 11px;
       text-align: center;
     }
     .fu-mini-btn {
-      border: 1px solid #356950;
-      background: #133124;
-      color: #a7f3d0;
-      font-size: 12px;
+      border: 1.5px solid var(--green);
+      background: #ffffff;
+      color: var(--green-dark);
+      font-size: 13px;
       font-weight: 900;
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 8px;
       cursor: pointer;
     }
     .fu-help-box {
-      background: #07160f;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 9px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      font-size: 11px;
-      color: #d6e6de;
-      line-height: 1.45;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.5;
     }
     .fu-help-box.hidden { display: none; }
     .fh-row {
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid rgba(40, 84, 63, 0.6);
+      gap: 4px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #e2e8f0;
     }
     .fh-row:last-child { padding-bottom: 0; border-bottom: 0; }
-    .fh-row b { color: var(--gold); font-size: 11.5px; }
+    .fh-row b { color: var(--red); font-size: 13.5px; }
     .fh-ex {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       flex-wrap: wrap;
-      font-size: 10.5px;
-      color: var(--muted);
+      font-size: 12.5px;
+      color: var(--ink-sub);
+      font-weight: 700;
     }
 
-    /* ===== タブ3: 点数・符表 ===== */
+    /* ===== タブ3: 点数・符表（白カード×黒文字） ===== */
     .score-view {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
     .score-ctrl-top {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 7px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 6px;
+      gap: 8px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 7px;
     }
     table.stbl {
       width: 100%;
       border-collapse: separate;
       border-spacing: 3px;
       table-layout: fixed;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
     }
     table.stbl th {
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 900;
-      color: var(--gold);
-      padding: 3px 2px;
+      color: var(--green-dark);
+      padding: 4px 2px;
       text-align: center;
     }
     table.stbl th.col-fu { width: 22%; text-align: left; padding-left: 4px; }
     table.stbl td {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       text-align: center;
-      padding: 6px 2px;
+      padding: 7px 2px;
       vertical-align: middle;
     }
     table.stbl td.fu-cell {
-      background: var(--panel2);
+      background: var(--card-sub);
       text-align: left;
-      padding: 5px 5px;
+      padding: 6px 5px;
     }
     table.stbl td.cell-hi {
-      border-color: var(--gold);
-      box-shadow: inset 0 0 0 1.5px var(--gold);
-      background: #2f230a !important;
+      border: 2px solid var(--red);
+      background: #fef2f2 !important;
     }
     .fu-num {
       display: block;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 900;
-      color: var(--text);
+      color: var(--ink);
       line-height: 1.1;
     }
     .fu-hint {
       display: block;
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--jade);
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--green-dark);
       margin-top: 2px;
       line-height: 1.1;
       white-space: nowrap;
@@ -530,79 +524,79 @@
     }
     .v-ron {
       display: block;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 900;
       letter-spacing: -0.03em;
-      color: var(--text);
+      color: var(--ink);
       line-height: 1.15;
       font-variant-numeric: tabular-nums;
     }
-    .v-ron.honba-on { color: var(--gold); }
+    .v-ron.honba-on { color: var(--red); }
     .v-tsumo {
       display: block;
-      font-size: 10.5px;
+      font-size: 11.5px;
       font-weight: 800;
       letter-spacing: -0.03em;
-      color: var(--jade);
+      color: var(--green-dark);
       margin-top: 2px;
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
     .v-sub {
       display: block;
-      font-size: 8.5px;
-      color: var(--muted);
+      font-size: 10px;
+      color: var(--ink-sub);
       font-weight: 700;
       line-height: 1.1;
     }
     .v-dash {
-      color: #426b57;
-      font-size: 13px;
+      color: #94a3b8;
+      font-size: 14px;
       font-weight: 700;
     }
     td.cell-mangan {
-      background: #271e08;
-      border-color: #854d0e;
+      background: #fef3c7;
+      border-color: #d97706;
     }
     .tag-mangan {
       display: inline-block;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
-      color: var(--gold);
+      color: var(--amber-dark);
     }
 
     /* 満貫〜役満カード帯 */
     .limit-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 3px;
+      gap: 4px;
     }
     .limit-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 2px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 2px;
       text-align: center;
     }
-    .limit-card.c-m { border-color: #854d0e; background: #1e190b; }
-    .limit-card.c-h { border-color: #9a3412; background: #22140c; }
-    .limit-card.c-b { border-color: #9f1239; background: #230f18; }
-    .limit-card.c-s { border-color: #6b21a8; background: #1d1029; }
-    .limit-card.c-y { border-color: #eab308; background: #261e07; }
+    .limit-card.c-m { border-color: #d97706; background: #fffbeb; }
+    .limit-card.c-h { border-color: #ea580c; background: #fff7ed; }
+    .limit-card.c-b { border-color: #dc2626; background: #fef2f2; }
+    .limit-card.c-s { border-color: #7e22ce; background: #faf5ff; }
+    .limit-card.c-y { border-color: #b45309; background: #fef9c3; }
     .limit-card.card-hi {
-      box-shadow: inset 0 0 0 2px var(--gold);
-      border-color: var(--gold);
+      box-shadow: 0 0 0 2.5px var(--red);
+      border-color: var(--red);
     }
-    .l-name { font-size: 11px; font-weight: 900; color: var(--gold); line-height: 1.1; }
-    .l-han { font-size: 9px; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
-    .l-ron { font-size: 13.5px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.15; }
-    .l-ron.honba-on { color: var(--gold); }
-    .l-tsumo { font-size: 9.5px; font-weight: 800; color: var(--jade); margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.1; }
+    .l-name { font-size: 12.5px; font-weight: 900; color: var(--red); line-height: 1.1; }
+    .l-han { font-size: 10.5px; color: var(--ink-sub); font-weight: 800; margin-bottom: 3px; }
+    .l-ron { font-size: 14px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.15; }
+    .l-ron.honba-on { color: var(--red); }
+    .l-tsumo { font-size: 10.5px; font-weight: 800; color: var(--green-dark); margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; line-height: 1.1; }
 
     .ref-title {
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 900;
-      color: var(--gold);
+      color: #ffffff;
       margin-top: 4px;
       padding-left: 2px;
     }
@@ -611,29 +605,30 @@
     .t-strip {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
+      gap: 2.5px;
       flex-wrap: wrap;
     }
-    .t-gap { width: 5px; display: inline-block; }
+    .t-gap { width: 6px; display: inline-block; }
     .mtile {
       display: inline-block;
-      width: 22px;
-      height: 31px;
-      border-radius: 3px;
-      background: #fffdf7;
-      box-shadow: 0 2px 0 #b45309, 0 2px 3px rgba(0,0,0,0.45);
+      width: 24px;
+      height: 34px;
+      border-radius: 3.5px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 0 #b45309, 0 2px 3px rgba(0,0,0,0.2);
       flex-shrink: 0;
       overflow: hidden;
     }
     .mtile.xs {
-      width: 18px;
-      height: 25px;
-      border-radius: 2.5px;
+      width: 20px;
+      height: 28px;
+      border-radius: 3px;
     }
     .mtile.lg {
-      width: 26px;
-      height: 36px;
-      border-radius: 3.5px;
+      width: 28px;
+      height: 39px;
+      border-radius: 4px;
     }
     .mtile svg {
       width: 100%;
@@ -643,88 +638,88 @@
 
     /* ===== タブ4: 役牌ビジュアル ＋ 役一覧 ===== */
     .yakuhai-hero {
-      background: linear-gradient(180deg, #123626 0%, #0b2218 100%);
-      border: 1.5px solid var(--gold-dim);
-      border-radius: 11px;
-      padding: 9px;
-      margin-bottom: 10px;
+      background: var(--card);
+      border: 2px solid #eab308;
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
     }
     .yh-title {
-      font-size: 12.5px;
+      font-size: 14.5px;
       font-weight: 900;
-      color: var(--gold);
-      margin-bottom: 6px;
+      color: var(--green-dark);
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .yh-sub { font-size: 10px; color: #a7f3d0; font-weight: 800; }
-    .yh-group { margin-bottom: 6px; }
+    .yh-sub { font-size: 12px; color: var(--red); font-weight: 900; }
+    .yh-group { margin-bottom: 8px; }
     .yh-group:last-child { margin-bottom: 0; }
-    .yh-lbl { font-size: 10.5px; font-weight: 800; color: #d6e6de; margin-bottom: 4px; }
-    .yh-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .yh-lbl { font-size: 12.5px; font-weight: 900; color: var(--ink); margin-bottom: 5px; }
+    .yh-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .yh-cards.winds { grid-template-columns: repeat(4, 1fr); }
     .yh-box {
-      background: rgba(7, 22, 15, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 3px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 3px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 4px;
     }
-    .yh-box span.yh-cap { font-size: 9.5px; font-weight: 800; color: #e2ece7; line-height: 1.15; }
+    .yh-box span.yh-cap { font-size: 11.5px; font-weight: 900; color: var(--ink); line-height: 1.2; }
     .yh-note {
-      margin-top: 6px;
-      font-size: 10.5px;
-      color: #fde68a;
-      background: rgba(120, 53, 15, 0.4);
-      border: 1px solid rgba(245, 196, 81, 0.4);
-      border-radius: 7px;
-      padding: 5px 6px;
-      font-weight: 700;
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: #78350f;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-weight: 900;
       text-align: center;
     }
 
-    .yaku-sec { margin-bottom: 11px; }
+    .yaku-sec { margin-bottom: 12px; }
     .yaku-hd {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12.5px;
+      font-size: 14.5px;
       font-weight: 900;
-      color: var(--gold);
+      color: #ffffff;
       padding: 4px 6px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
-    .yaku-list { display: flex; flex-direction: column; gap: 5px; }
+    .yaku-list { display: flex; flex-direction: column; gap: 6px; }
     .yaku-row {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 7px 9px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
-    .y-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .y-name { font-size: 13px; font-weight: 800; color: var(--text); }
-    .y-right { display: inline-flex; align-items: center; gap: 5px; }
-    .y-desc { font-size: 10.5px; color: var(--muted); font-weight: 600; }
-    .y-tag { font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
-    .t-men { background: #312e81; color: #c7d2fe; }
-    .t-ok  { background: #134e4a; color: #5eead4; }
-    .t-kui { background: #78350f; color: #fde68a; }
-    .t-ym  { background: #881337; color: #fecdd3; }
+    .y-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .y-name { font-size: 15px; font-weight: 900; color: var(--ink); }
+    .y-right { display: inline-flex; align-items: center; gap: 6px; }
+    .y-desc { font-size: 12.5px; color: var(--ink-sub); font-weight: 700; }
+    .y-tag { font-size: 11.5px; font-weight: 900; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .t-men { background: #e0e7ff; color: #312e81; }
+    .t-ok  { background: #dcfce7; color: #166534; }
+    .t-kui { background: #fef3c7; color: #92400e; }
+    .t-ym  { background: #fee2e2; color: #991b1b; }
 
-    /* ===== 下部1段ドック（4タブ専用） ===== */
+    /* ===== 下部1段ドック（白地×くっきり4タブ） ===== */
     .dock {
       flex-shrink: 0;
-      background: #06140e;
-      border-top: 1.5px solid #234c38;
+      background: #ffffff;
+      border-top: 2px solid #cbd5e1;
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     }
     .tabs {
@@ -733,12 +728,12 @@
       gap: 6px;
     }
     .tabs button {
-      border: 1px solid var(--border);
-      background: var(--panel);
-      color: var(--muted);
-      font-size: 11.5px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12.5px;
       font-weight: 900;
-      padding: 10px 2px;
+      padding: 9px 2px;
       border-radius: 11px;
       cursor: pointer;
       white-space: nowrap;
@@ -750,22 +745,22 @@
       line-height: 1.1;
     }
     .tabs button .t-ic {
-      font-size: 18px;
+      font-size: 19px;
       line-height: 1;
     }
     .tabs button.active {
-      background: linear-gradient(180deg, #1b4d37 0%, #113525 100%);
-      border-color: var(--gold);
-      color: #fef9c3;
-      box-shadow: 0 0 10px rgba(245, 196, 81, 0.2);
+      background: var(--green);
+      border-color: var(--green-dark);
+      color: #ffffff;
+      box-shadow: 0 2px 0 var(--green-dark);
     }
 
     @media (max-height: 700px) {
-      table.stbl td { padding: 4px 1px; }
-      .v-ron { font-size: 14px; }
-      .l-ron { font-size: 12.5px; }
-      .seg button { padding: 8px 2px; }
-      .tabs button { padding: 8px 2px; }
+      table.stbl td { padding: 5px 1px; }
+      .v-ron { font-size: 15px; }
+      .l-ron { font-size: 13px; }
+      .seg button { padding: 9px 2px; }
+      .tabs button { padding: 7px 2px; }
     }
   </style>
 </head>
@@ -773,7 +768,7 @@
   <div class="app">
     <!-- タブ1: タップ点数計算（デフォルト） -->
     <main id="viewCalc" class="view calc-view" aria-label="タップ点数計算">
-      <!-- 全自動卓風・点数結果ボード（スクロール追従） -->
+      <!-- 黒板スコアボード（スクロール追従） -->
       <div id="resultCard" class="result-card is-empty">
         <div class="res-top">
           <div id="resMeta" class="res-meta">🀄 役をタップして点数計算</div>
@@ -784,22 +779,22 @@
         </div>
       </div>
 
-      <!-- ① アガリ状況（子/親・ロン/ツモ・門前/鳴いた・本場を1カードに統合） -->
+      <!-- ① アガリ状況 -->
       <div class="c-box">
-        <div class="c-hd"><span>① アガリ状況</span><span class="sub">鳴くと喰い下がり自動計算</span></div>
+        <div class="c-hd"><span>① アガリ状況</span><span class="sub">鳴くと喰い下がり自動</span></div>
         <div class="sit-grid">
           <div class="seg" role="group" aria-label="子と親の切替">
-            <button id="btnChild" type="button" class="active-jade" onclick="Kanpe.setRole('child')">子</button>
+            <button id="btnChild" type="button" class="active-green" onclick="Kanpe.setRole('child')">子</button>
             <button id="btnParent" type="button" onclick="Kanpe.setRole('parent')">親</button>
           </div>
           <div class="seg" role="group" aria-label="ロンかツモか">
-            <button id="btnRon" type="button" class="active-gold" onclick="Kanpe.setTsumo(false)">ロン</button>
+            <button id="btnRon" type="button" class="active-amber" onclick="Kanpe.setTsumo(false)">ロン</button>
             <button id="btnTsumo" type="button" onclick="Kanpe.setTsumo(true)">ツモ</button>
           </div>
         </div>
         <div class="sit-grid">
           <div class="seg" role="group" aria-label="門前か鳴きか">
-            <button id="btnMenzen" type="button" class="active-ivory" onclick="Kanpe.setMenzen(true)">門前</button>
+            <button id="btnMenzen" type="button" class="active-green" onclick="Kanpe.setMenzen(true)">門前</button>
             <button id="btnOpen" type="button" onclick="Kanpe.setMenzen(false)">鳴いた</button>
           </div>
           <div class="honba-box" role="group" aria-label="本場数">
@@ -812,7 +807,7 @@
 
       <!-- ② 成立した役をタップ -->
       <div class="c-box">
-        <div class="c-hd"><span>② 成立した役をタップ（複数OK）</span><span id="yakuSummary" class="sub">0飜</span></div>
+        <div class="c-hd"><span>② 成立した役をタップ</span><span id="yakuSummary" class="sub">0飜</span></div>
         <div id="yakuChipsArea"></div>
       </div>
 
@@ -832,7 +827,7 @@
       <!-- ④ 符の調整（必要なときだけ） -->
       <div class="c-box">
         <div class="c-hd">
-          <span>④ 符の調整（あてはまるものだけ）</span>
+          <span>④ 符の調整</span>
           <button id="btnFuHelp" type="button" class="fu-mini-btn" onclick="Kanpe.toggleFuHelp()">❓ 意味・牌例</button>
         </div>
         <div id="fuSectionBody"></div>
@@ -845,11 +840,11 @@
       <iframe id="cameraFrame" class="cam-frame" allow="camera; microphone; fullscreen" title="麻雀カメラ点数スキャナー"></iframe>
     </section>
 
-    <!-- タブ3: 点数・符表（上部操作バー＋解説つき） -->
+    <!-- タブ3: 点数・符表 -->
     <section id="viewScore" class="view score-view hidden" aria-label="麻雀点数早見表と符解説">
       <div class="score-ctrl-top">
         <div class="seg" role="group" aria-label="点数表の子と親切替">
-          <button id="btnChildScore" type="button" class="active-jade" onclick="Kanpe.setRole('child')">子</button>
+          <button id="btnChildScore" type="button" class="active-green" onclick="Kanpe.setRole('child')">子</button>
           <button id="btnParentScore" type="button" onclick="Kanpe.setRole('parent')">親</button>
         </div>
         <div class="honba-box" role="group" aria-label="点数表の本場数">
@@ -909,50 +904,54 @@
       let dora = 0;
       let yakuhaiCount = 0; // 0..4
       let isYakuman = false;
+      let rareOpen = false;
       const selectedYaku = {};
       const fuAdd = { wait: 0, head: 0, ankouMid: 0, ankouYao: 0, minkouMid: 0, minkouYao: 0, minkan: 0, ankan: 0 };
       let fuHelpOpen = false;
 
       const YAKU_GROUPS = [
         {
-          label: '★ 基本役（1飜）',
+          label: 'よく出る 1飜',
+          rare: false,
           items: [
-            { id: 'riichi',  name: '立直',     han: 1, openHan: 0, menzen: true },
-            { id: 'tsumo',   name: '門前ツモ', han: 1, openHan: 0, menzen: true, tsumoOnly: true },
-            { id: 'pinfu',   name: '平和',     han: 1, openHan: 0, menzen: true },
-            { id: 'tanyao',  name: 'タンヤオ', han: 1, openHan: 1 },
-            { id: 'yakuhai', name: '役牌',     han: 1, openHan: 1, multi: true },
-            { id: 'iipeikou',name: '一盃口',   han: 1, openHan: 0, menzen: true },
-            { id: 'ippatsu', name: '一発',     han: 1, openHan: 0, menzen: true },
-            { id: 'haitei',  name: '海底/河底',han: 1, openHan: 1 },
-            { id: 'rinshan', name: '嶺上開花', han: 1, openHan: 1, tsumoOnly: true },
-            { id: 'chankan', name: '槍槓',     han: 1, openHan: 1, ronOnly: true }
+            { id: 'riichi',  name: '立直',       han: 1, openHan: 0, menzen: true },
+            { id: 'tsumo',   name: '門前ツモ',   han: 1, openHan: 0, menzen: true, tsumoOnly: true },
+            { id: 'pinfu',   name: '平和(ピンフ)',han: 1, openHan: 0, menzen: true },
+            { id: 'tanyao',  name: 'タンヤオ',   han: 1, openHan: 1 },
+            { id: 'yakuhai', name: '役牌',       han: 1, openHan: 1, multi: true },
+            { id: 'ippatsu', name: '一発',       han: 1, openHan: 0, menzen: true },
+            { id: 'iipeikou',name: '一盃口',     han: 1, openHan: 0, menzen: true }
           ]
         },
         {
-          label: '2飜（鳴くと-1飜の役に注意）',
+          label: 'よく出る 2飜〜役満',
+          rare: false,
           items: [
-            { id: 'chiitoi', name: '七対子',   han: 2, openHan: 0, menzen: true },
-            { id: 'daburi',  name: 'W立直',    han: 2, openHan: 0, menzen: true },
-            { id: 'sanshoku',name: '三色同順', han: 2, openHan: 1 },
-            { id: 'ittsu',   name: '一気通貫', han: 2, openHan: 1 },
-            { id: 'chanta',  name: 'チャンタ', han: 2, openHan: 1 },
-            { id: 'toitoi',  name: '対々和',   han: 2, openHan: 2 },
-            { id: 'sanankou',name: '三暗刻',   han: 2, openHan: 2 },
-            { id: 'sandouko',name: '三色同刻', han: 2, openHan: 2 },
-            { id: 'sankantsu',name:'三槓子',   han: 2, openHan: 2 },
-            { id: 'shousangen',name:'小三元',  han: 2, openHan: 2 },
-            { id: 'honroutou',name:'混老頭',   han: 2, openHan: 2 }
+            { id: 'chiitoi', name: '七対子',     han: 2, openHan: 0, menzen: true },
+            { id: 'toitoi',  name: '対々和(トイトイ)', han: 2, openHan: 2 },
+            { id: 'sanshoku',name: '三色同順',   han: 2, openHan: 1 },
+            { id: 'ittsu',   name: '一気通貫',   han: 2, openHan: 1 },
+            { id: 'honitsu', name: '混一色(ホンイツ)', han: 3, openHan: 2 },
+            { id: 'chinitsu',name: '清一色(チンイツ)', han: 6, openHan: 5 },
+            { id: 'yakuman', name: '役満',       han: 13, openHan: 13, isYm: true }
           ]
         },
         {
-          label: '3飜・6飜・役満',
+          label: 'その他のレア役',
+          rare: true,
           items: [
-            { id: 'honitsu',   name: '混一色', han: 3, openHan: 2 },
-            { id: 'junchan',   name: '純チャン',han: 3, openHan: 2 },
-            { id: 'ryanpeikou',name: '二盃口', han: 3, openHan: 0, menzen: true },
-            { id: 'chinitsu',  name: '清一色', han: 6, openHan: 5 },
-            { id: 'yakuman',   name: '役満',   han: 13, openHan: 13, isYm: true }
+            { id: 'haitei',    name: '海底/河底', han: 1, openHan: 1 },
+            { id: 'rinshan',   name: '嶺上開花',  han: 1, openHan: 1, tsumoOnly: true },
+            { id: 'chankan',   name: '槍槓',      han: 1, openHan: 1, ronOnly: true },
+            { id: 'daburi',    name: 'W立直',     han: 2, openHan: 0, menzen: true },
+            { id: 'chanta',    name: 'チャンタ',  han: 2, openHan: 1 },
+            { id: 'sanankou',  name: '三暗刻',    han: 2, openHan: 2 },
+            { id: 'sandouko',  name: '三色同刻',  han: 2, openHan: 2 },
+            { id: 'sankantsu', name: '三槓子',    han: 2, openHan: 2 },
+            { id: 'shousangen',name: '小三元',    han: 2, openHan: 2 },
+            { id: 'honroutou', name: '混老頭',    han: 2, openHan: 2 },
+            { id: 'junchan',   name: '純チャン',  han: 3, openHan: 2 },
+            { id: 'ryanpeikou',name: '二盃口',    han: 3, openHan: 0, menzen: true }
           ]
         }
       ];
@@ -1248,23 +1247,49 @@
         return (tVal + addPerPlayer) + 'オール';
       }
 
+      function renderYakuChip(it) {
+        const dis = isYakuDisabled(it);
+        let cls = 'y-chip';
+        let lbl = it.name;
+        let hTag = '';
+        let checked = false;
+        if (it.isYm) {
+          if (isYakuman) { cls += ' on-ym'; checked = true; }
+          hTag = '役満';
+        } else if (it.multi) {
+          if (yakuhaiCount > 0 && !isYakuman) {
+            cls += ' on-amber';
+            lbl = '✓ 役牌×' + yakuhaiCount;
+          }
+          hTag = yakuhaiCount > 0 ? (yakuhaiCount + '飜') : '連打';
+        } else {
+          const effHan = isMenzen ? it.han : it.openHan;
+          if (selectedYaku[it.id] && !dis) { cls += ' on'; checked = true; }
+          hTag = effHan > 0 ? (effHan + '飜') : '門前';
+        }
+        if (dis) cls += ' disabled';
+        const showLbl = checked && !it.multi ? ('✓ ' + lbl) : lbl;
+        return '<button type="button" class="' + cls + '" onclick="Kanpe.tapYaku(\'' + it.id + '\')">' +
+          '<span>' + showLbl + '</span><span class="h-tag">' + hTag + '</span></button>';
+      }
+
       function renderAll() {
         const isParent = role === 'parent';
         const res = computeScore();
 
-        // 結果ボード
+        // スコアボード
         const card = document.getElementById('resultCard');
         const resMeta = document.getElementById('resMeta');
         const resBody = document.getElementById('resBody');
         if (!res.valid) {
           card.className = 'result-card is-empty';
           resMeta.className = 'res-meta';
-          resMeta.innerHTML = '<span class="res-badge">' + (isParent ? '親' : '子') + ' ' + (isTsumo ? 'ツモ' : 'ロン') + '</span>' +
+          resMeta.innerHTML = '<span class="res-badge">' + (isParent ? '親' : '子') + '・' + (isTsumo ? 'ツモ' : 'ロン') + '</span>' +
             (honba > 0 ? '<span class="res-badge limit">' + honba + '本場</span>' : '') +
-            '<span>役をタップして点数計算</span>';
+            '<span>役をタップしてください</span>';
           resBody.innerHTML = dora > 0
             ? '<div class="res-empty-msg">役を1つ以上選んでください</div><div class="res-warn">※ドラ（' + dora + '枚）だけではアガれません</div>'
-            : '<div class="res-empty-msg">下の条件と役を選ぶと、ここに点数が即表示されます</div>';
+            : '<div class="res-empty-msg">下の条件と役を選ぶと、ここに点数が大きく出ます</div>';
         } else {
           const isLim = !!res.limitName;
           card.className = 'result-card' + (isLim ? ' is-limit' : '');
@@ -1272,24 +1297,24 @@
           const hanFuStr = isYakuman
             ? '役満'
             : (res.limitName ? (res.limitName + '（' + res.totalHan + '飜' + (res.isKiriage ? '・切上' : '') + '）') : (res.totalHan + '飜 ' + res.fu + '符'));
-          resMeta.innerHTML = '<span class="res-badge' + (isLim ? ' limit' : '') + '">' + (isParent ? '親' : '子') + ' ' + (isTsumo ? 'ツモ' : 'ロン') + '</span>' +
+          resMeta.innerHTML = '<span class="res-badge' + (isLim ? ' limit' : '') + '">' + (isParent ? '親' : '子') + '・' + (isTsumo ? 'ツモ' : 'ロン') + '</span>' +
             '<span>' + hanFuStr + '</span>' +
             (honba > 0 ? '<span class="res-badge limit">' + honba + '本場</span>' : '');
           resBody.innerHTML =
-            '<div class="res-main"><span class="res-score' + (honba > 0 ? ' honba-on' : '') + '">' + res.mainText + '</span></div>' +
+            '<div class="res-score">' + res.mainText + '</div>' +
             '<div class="res-call">💬 ' + res.callText + '</div>';
         }
 
         // アガリ状況 & 点数表上部バー（完全同期）
-        document.getElementById('btnChild').className = !isParent ? 'active-jade' : '';
-        document.getElementById('btnParent').className = isParent ? 'active-gold' : '';
-        document.getElementById('btnChildScore').className = !isParent ? 'active-jade' : '';
-        document.getElementById('btnParentScore').className = isParent ? 'active-gold' : '';
+        document.getElementById('btnChild').className = !isParent ? 'active-green' : '';
+        document.getElementById('btnParent').className = isParent ? 'active-amber' : '';
+        document.getElementById('btnChildScore').className = !isParent ? 'active-green' : '';
+        document.getElementById('btnParentScore').className = isParent ? 'active-amber' : '';
 
-        document.getElementById('btnRon').className = !isTsumo ? 'active-gold' : '';
-        document.getElementById('btnTsumo').className = isTsumo ? 'active-jade' : '';
-        document.getElementById('btnMenzen').className = isMenzen ? 'active-ivory' : '';
-        document.getElementById('btnOpen').className = !isMenzen ? 'active-gold' : '';
+        document.getElementById('btnRon').className = !isTsumo ? 'active-amber' : '';
+        document.getElementById('btnTsumo').className = isTsumo ? 'active-green' : '';
+        document.getElementById('btnMenzen').className = isMenzen ? 'active-green' : '';
+        document.getElementById('btnOpen').className = !isMenzen ? 'active-amber' : '';
 
         const hbTxt = honba + '本場';
         const hbCls = 'hb-val' + (honba === 0 ? ' zero' : '');
@@ -1303,38 +1328,32 @@
         doraEl.textContent = dora + '枚';
         doraEl.className = 'dora-val' + (dora === 0 ? ' zero' : '');
 
-        // 役チップ一覧
+        // 役チップ一覧（よく出る役は常時表示、レア役は折りたたみ）
         document.getElementById('yakuSummary').textContent = isYakuman
           ? '役満'
           : (res.yakuHan > 0 ? ('役' + res.yakuHan + '飜' + (dora > 0 ? ('＋ドラ' + dora) : '') + ' ＝ 計' + res.totalHan + '飜') : '0飜');
 
         let yHtml = '';
+        let rareSelectedCount = 0;
         YAKU_GROUPS.forEach(function(g) {
-          yHtml += '<div class="ygrp-lbl">' + g.label + '</div><div class="chip-wrap">';
-          g.items.forEach(function(it) {
-            const dis = isYakuDisabled(it);
-            let cls = 'y-chip';
-            let lbl = it.name;
-            let hTag = '';
-            if (it.isYm) {
-              if (isYakuman) cls += ' on-ym';
-              hTag = '13+';
-            } else if (it.multi) {
-              if (yakuhaiCount > 0 && !isYakuman) {
-                cls += ' on-amber';
-                lbl = '役牌×' + yakuhaiCount;
-              }
-              hTag = yakuhaiCount > 0 ? (yakuhaiCount + '飜') : '連打';
-            } else {
-              const effHan = isMenzen ? it.han : it.openHan;
-              if (selectedYaku[it.id] && !dis) cls += ' on';
-              hTag = effHan > 0 ? (effHan + '飜') : '門';
+          if (!g.rare) {
+            yHtml += '<div class="ygrp-lbl">' + g.label + '</div><div class="chip-wrap">';
+            g.items.forEach(function(it) { yHtml += renderYakuChip(it); });
+            yHtml += '</div>';
+          } else {
+            g.items.forEach(function(it) {
+              if (selectedYaku[it.id] && !isYakuDisabled(it)) rareSelectedCount++;
+            });
+            const btnLabel = rareOpen
+              ? '▲ その他のレア役を閉じる'
+              : ('＋ その他のレア役をひらく（' + g.items.length + '種' + (rareSelectedCount > 0 ? ('・' + rareSelectedCount + '個選択中') : '') + '）');
+            yHtml += '<button type="button" class="btn-rare-toggle" onclick="Kanpe.toggleRare()">' + btnLabel + '</button>';
+            if (rareOpen) {
+              yHtml += '<div class="chip-wrap" style="margin-top:4px;">';
+              g.items.forEach(function(it) { yHtml += renderYakuChip(it); });
+              yHtml += '</div>';
             }
-            if (dis) cls += ' disabled';
-            yHtml += '<button type="button" class="' + cls + '" onclick="Kanpe.tapYaku(\'' + it.id + '\')">' +
-              '<span>' + lbl + '</span><span class="h-tag">' + hTag + '</span></button>';
-          });
-          yHtml += '</div>';
+          }
         });
         document.getElementById('yakuChipsArea').innerHTML = yHtml;
 
@@ -1345,11 +1364,11 @@
         } else if (res.fuObj.fixed) {
           fuBody.innerHTML = '<div class="fu-fixed-note">✨ ' + res.fuObj.reason + '</div>';
         } else {
-          let fHtml = '<div style="font-size:12px;font-weight:900;color:#f5c451;margin-bottom:6px;">現在：' + res.fu + '符（' + res.fuObj.reason + '）</div><div class="chip-wrap">';
+          let fHtml = '<div style="font-size:14px;font-weight:900;color:#b91c1c;margin-bottom:6px;">現在：' + res.fu + '符（' + res.fuObj.reason + '）</div><div class="chip-wrap">';
           FU_ADDON_META.forEach(function(item) {
             const cnt = fuAdd[item.k];
             const cls = 'y-chip' + (cnt > 0 ? ' on' : '');
-            const txt = cnt > 1 ? (item.lbl + ' ×' + cnt) : item.lbl;
+            const txt = cnt > 0 ? ('✓ ' + item.lbl + (cnt > 1 ? (' ×' + cnt) : '')) : item.lbl;
             fHtml += '<button type="button" class="' + cls + '" onclick="Kanpe.tapFuAddon(\'' + item.k + '\')">' + txt + '</button>';
           });
           fHtml += '</div>';
@@ -1426,7 +1445,7 @@
             '<div class="fh-ex"><span>嵌張(間):</span>' + xs(['4p','6p']) + '<span>→</span>' + xs(['5p']) +
               '<span>／ 辺張(端):</span>' + xs(['1m','2m']) + '<span>→</span>' + xs(['3m']) +
               '<span>／ 単騎(頭):</span>' + xs(['1z']) + '<span>→</span>' + xs(['1z']) + '</div>' +
-            '<div style="font-size:10px;color:#93b5a4;">※両面待ち（4・5で3・6待ち）やシャンポン待ちは0符なので押しません</div>' +
+            '<div style="font-size:11.5px;color:#475569;">※両面待ち（4・5で3・6待ち）やシャンポン待ちは0符なので押しません</div>' +
           '</div>' +
           '<div class="fh-row">' +
             '<b>役牌アタマ（+2符）</b>' +
@@ -1565,6 +1584,11 @@
         renderAll();
       }
 
+      function toggleRare() {
+        rareOpen = !rareOpen;
+        renderAll();
+      }
+
       function tapYaku(id) {
         const it = YAKU_MAP[id];
         if (!it) return;
@@ -1672,7 +1696,7 @@
       requestWakeLock();
 
       return {
-        setRole, setHonba, addHonba, setTab,
+        setRole, setHonba, addHonba, setTab, toggleRare,
         setMenzen, setTsumo, addDora, tapYaku, tapFuAddon, toggleFuHelp, resetAll,
         _computeFu: computeFu, _computeScore: computeScore, _ROWS: ROWS, _LIMITS: LIMITS
       };
