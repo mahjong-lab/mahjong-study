@@ -973,6 +973,157 @@ const CameraApp = (function() {
     applyTablePrefsUI();
   }
 
+  function clearWinTile() {
+    if (!currentScanData) return;
+    currentScanData.winTile = null;
+    recalculateAndRender();
+  }
+
+  function selectWaitTile(code) {
+    if (!currentScanData || !code) return;
+    currentScanData.winTile = code;
+    recalculateAndRender();
+  }
+
+  function discardTileToTenpai(code) {
+    if (!currentScanData || !code) return;
+    const pool = (currentScanData.handTiles || []).concat(currentScanData.winTile ? [currentScanData.winTile] : []);
+    const idx = pool.indexOf(code);
+    if (idx !== -1) {
+      pool.splice(idx, 1);
+      currentScanData.handTiles = sortHandTiles(pool);
+      currentScanData.winTile = null;
+      recalculateAndRender();
+    }
+  }
+
+  function buildScorerParams() {
+    return {
+      handTiles: currentScanData.handTiles,
+      winTile: currentScanData.winTile,
+      melds: currentScanData.melds,
+      doraIndicators: currentScanData.doraIndicator ? [currentScanData.doraIndicator] : [],
+      isParent: activePlayer === 'parent',
+      isTsumo: activeWin === 'tsumo',
+      bakaze: currentBakaze,
+      jikaze: currentJikaze,
+      isRiichi: isRiichiActive,
+      isDoubleRiichi: isDoubleRiichiActive,
+      isIppatsu: isIppatsuActive,
+      isHaitei: isHaiteiActive,
+      isRinshan: isRinshanActive,
+      isChankan: isChankanActive,
+      extraHan: extraHanCount,
+      kiriageMangan: isKiriageMangan
+    };
+  }
+
+  function renderTenpaiGuide(calc) {
+    const box = document.getElementById('tenpaiGuideBox');
+    if (!box || !currentScanData) return false;
+    if (typeof MahjongScorer.analyzeWaits !== 'function') {
+      box.classList.add('hidden');
+      return false;
+    }
+
+    const baseParams = buildScorerParams();
+
+    // ケース1: 13枚（アガリ牌なし）→ 待ち牌チェッカー
+    if (calc.needsWinTile) {
+      const waitRes = MahjongScorer.analyzeWaits(baseParams);
+      box.classList.remove('hidden');
+      if (waitRes.isTenpai) {
+        let html =
+          '<div class="flex items-center justify-between gap-2 border-b border-emerald-700/70 pb-2">' +
+            '<div class="text-xs sm:text-sm font-black text-amber-300">🎯 テンパイ！ 当たり牌は ' + waitRes.waits.length + '種類（最大' + waitRes.totalMaxLeft + '枚）</div>' +
+            '<span class="text-[10px] font-bold text-emerald-200 bg-emerald-900/90 px-2 py-0.5 rounded-full">牌タップで点数詳細</span>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+
+        waitRes.waits.forEach(function(w) {
+          const yakuShort = (w.yakuNames || []).slice(0, 3).map(function(n) {
+            return n.replace(/（[^）]*）/g, '');
+          }).join('・');
+          let scoreLine = '';
+          let warnLine = '';
+          if (w.ronOk) {
+            scoreLine = '<span class="text-amber-300 font-black">ロン ' + Number(w.ronPoints || 0).toLocaleString() + '点</span>' +
+              (w.tsumoOk ? (' <span class="text-emerald-300 font-bold">/ ツモ ' + w.tsumoText + '</span>') : '');
+          } else if (w.tsumoOk) {
+            scoreLine = '<span class="text-emerald-300 font-black">ツモ ' + w.tsumoText + '</span>';
+            warnLine = '<div class="text-[10px] font-bold text-rose-300 mt-0.5">⚠️ ロンは役なし注意（リーチするかツモのみOK）</div>';
+          } else {
+            scoreLine = '<span class="text-rose-300 font-black">役なし</span>';
+            warnLine = '<div class="text-[10px] font-bold text-rose-300 mt-0.5">⚠️ リーチしないとアガれません</div>';
+          }
+
+          html +=
+            '<button type="button" onclick="CameraApp.selectWaitTile(\'' + w.tile + '\')" class="w-full text-left bg-slate-900/90 hover:bg-slate-800 border border-emerald-600/60 hover:border-amber-400 rounded-xl p-2 flex items-center gap-2.5 transition cursor-pointer active:scale-[0.98]">' +
+              '<div class="flex-shrink-0">' + renderTile(w.tile) + '</div>' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center justify-between gap-1">' +
+                  '<span class="text-xs font-black text-white">' + TileRenderer.getTileNameJa(w.tile) + '</span>' +
+                  '<span class="text-[10px] font-bold text-emerald-300 bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-700/60">残り最大' + w.maxLeft + '枚</span>' +
+                '</div>' +
+                '<div class="text-[11px] mt-0.5 leading-snug">' + scoreLine + '</div>' +
+                (yakuShort ? '<div class="text-[10px] text-slate-400 truncate mt-0.5">' + yakuShort + '</div>' : '') +
+                warnLine +
+              '</div>' +
+            '</button>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+      } else {
+        box.innerHTML =
+          '<div class="text-xs font-bold text-amber-200 text-center py-1">' +
+            '🤔 まだテンパイしていません（読み間違いの牌があれば、上の牌をタップして修正できます）' +
+          '</div>';
+      }
+      return true;
+    }
+
+    // ケース2: 14枚でアガリ形未完成 → 何を切ればテンパイ？ガイド
+    if (!calc.isValidAgari && typeof MahjongScorer.analyzeDiscardsForTenpai === 'function') {
+      const discards = MahjongScorer.analyzeDiscardsForTenpai(baseParams);
+      if (discards.length > 0) {
+        box.classList.remove('hidden');
+        let html =
+          '<div class="flex items-center justify-between gap-2 border-b border-emerald-700/70 pb-2">' +
+            '<div class="text-xs sm:text-sm font-black text-amber-300">💡 これを切るとテンパイ（リーチできる形）！</div>' +
+            '<span class="text-[10px] font-bold text-emerald-200">広い順</span>' +
+          '</div>' +
+          '<div class="space-y-2">';
+
+        discards.slice(0, 6).forEach(function(item) {
+          const waitTilesHtml = item.waits.map(function(w) {
+            return renderTile(w.tile, '', 'mj-tile-xs');
+          }).join('');
+          html +=
+            '<div class="bg-slate-900/90 border border-emerald-700/60 rounded-xl p-2 flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                '<div class="flex flex-col items-center flex-shrink-0">' +
+                  renderTile(item.discardTile, '打', 'mj-tile-xs') +
+                  '<span class="text-[9px] font-bold text-rose-300 mt-0.5">切る</span>' +
+                '</div>' +
+                '<span class="text-slate-400 text-xs font-black">→</span>' +
+                '<div class="min-w-0">' +
+                  '<div class="text-[10px] font-bold text-emerald-300 mb-1">🎯 待ち ' + item.waits.length + '種（最大' + item.totalMaxLeft + '枚）</div>' +
+                  '<div class="flex items-center gap-1 flex-wrap">' + waitTilesHtml + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" onclick="CameraApp.discardTileToTenpai(\'' + item.discardTile + '\')" class="flex-shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] px-2.5 py-2 rounded-lg cursor-pointer active:scale-95 transition whitespace-nowrap">この牌を切る</button>' +
+            '</div>';
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        return true;
+      }
+    }
+
+    box.classList.add('hidden');
+    return false;
+  }
+
   function swapWithWinTile() {
     if (!currentScanData || pickerTarget !== 'hand') return;
     if (pickerIndex < 0 || pickerIndex >= currentScanData.handTiles.length) return;
@@ -1207,6 +1358,8 @@ const CameraApp = (function() {
     }
 
     const targetWinTile = currentScanData.winTile;
+    const clearWinBtn = document.getElementById('btnClearWinTile');
+    if (clearWinBtn) clearWinBtn.classList.toggle('hidden', !targetWinTile);
     if (winTileBox) {
       if (targetWinTile) {
         const winSpan = document.createElement('span');
@@ -1262,9 +1415,13 @@ const CameraApp = (function() {
       manualDoraEl.textContent = extraHanCount + '枚';
     }
 
+    const guideShown = renderTenpaiGuide(calc);
+
     const warnBox = document.getElementById('handWarningBanner');
     if (warnBox) {
-      if (!calc.isValidAgari) {
+      if (guideShown) {
+        warnBox.classList.add('hidden');
+      } else if (!calc.isValidAgari) {
         warnBox.classList.remove('hidden');
         warnBox.textContent = '⚠️ ' + (calc.errorReason || 'アガリ形が未完成です。誤認識された牌をタップして修正してください。');
       } else if (calc.isYakunashi) {
@@ -1624,6 +1781,9 @@ const CameraApp = (function() {
     changeKyotaku,
     openPicker,
     swapWithWinTile,
+    clearWinTile,
+    selectWaitTile,
+    discardTileToTenpai,
     removeMeld,
     deleteEditingHandTile,
     closePicker

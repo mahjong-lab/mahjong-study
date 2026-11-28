@@ -922,8 +922,117 @@ const MahjongScorer = (function() {
     return best;
   }
 
+  /**
+   * 13枚（副露ありなら 13 - melds*3 枚）から待ち牌と各待ちの点数を全探索
+   */
+  function analyzeWaits(params) {
+    const p = params || {};
+    const handTiles = Array.isArray(p.handTiles) ? p.handTiles.filter(Boolean) : [];
+    const openMelds = parseMelds(p.melds);
+    const expectedHandLen = 13 - openMelds.length * 3;
+    if (handTiles.length !== expectedHandLen) {
+      return { isTenpai: false, waits: [], totalMaxLeft: 0 };
+    }
+
+    const usedCounts = new Array(34).fill(0);
+    for (let i = 0; i < handTiles.length; i++) {
+      const idx = tileToIndex(handTiles[i]);
+      if (idx < 0) return { isTenpai: false, waits: [], totalMaxLeft: 0 };
+      usedCounts[idx]++;
+      if (usedCounts[idx] > 4) return { isTenpai: false, waits: [], totalMaxLeft: 0 };
+    }
+    for (let m = 0; m < openMelds.length; m++) {
+      const raw = openMelds[m].rawTiles;
+      for (let j = 0; j < raw.length; j++) {
+        const idx = tileToIndex(raw[j]);
+        if (idx >= 0) {
+          usedCounts[idx]++;
+          if (usedCounts[idx] > 4) return { isTenpai: false, waits: [], totalMaxLeft: 0 };
+        }
+      }
+    }
+
+    const isParent = Boolean(p.isParent);
+    const waits = [];
+    for (let idx = 0; idx < 34; idx++) {
+      if (usedCounts[idx] >= 4) continue;
+      const code = indexToTile(idx);
+      const ronRes = score(Object.assign({}, p, { handTiles: handTiles, winTile: code, isTsumo: false }));
+      const tsumoRes = score(Object.assign({}, p, { handTiles: handTiles, winTile: code, isTsumo: true }));
+      if (ronRes.isValidAgari || tsumoRes.isValidAgari) {
+        const maxLeft = 4 - usedCounts[idx];
+        const ronOk = Boolean(ronRes.isValidAgari && !ronRes.isYakunashi);
+        const tsumoOk = Boolean(tsumoRes.isValidAgari && !tsumoRes.isYakunashi);
+        const refYaku = ronOk ? ronRes.yakuList : (tsumoOk ? tsumoRes.yakuList : []);
+        waits.push({
+          tile: code,
+          maxLeft: maxLeft,
+          ronOk: ronOk,
+          ronPoints: ronRes.scores ? (isParent ? ronRes.scores.parentRon : ronRes.scores.childRon) : 0,
+          ronTitle: ronRes.scoreTitle || '',
+          ronHan: ronRes.han || 0,
+          ronFu: ronRes.fu || 0,
+          tsumoOk: tsumoOk,
+          tsumoText: tsumoRes.scores ? (isParent ? tsumoRes.scores.parentTsumo : tsumoRes.scores.childTsumo) : '---',
+          tsumoTitle: tsumoRes.scoreTitle || '',
+          tsumoHan: tsumoRes.han || 0,
+          tsumoFu: tsumoRes.fu || 0,
+          yakuNames: (refYaku || []).map(function(y) { return y.name; })
+        });
+      }
+    }
+
+    const totalMaxLeft = waits.reduce(function(sum, w) { return sum + w.maxLeft; }, 0);
+    return {
+      isTenpai: waits.length > 0,
+      waits: waits,
+      totalMaxLeft: totalMaxLeft
+    };
+  }
+
+  /**
+   * 14枚（副露ありなら 14 - melds*3 枚）から「1枚切ればテンパイになる打牌候補」を全探索
+   */
+  function analyzeDiscardsForTenpai(params) {
+    const p = params || {};
+    const handTiles = Array.isArray(p.handTiles) ? p.handTiles.filter(Boolean) : [];
+    const winTile = p.winTile || '';
+    const openMelds = parseMelds(p.melds);
+    const pool = winTile ? handTiles.concat([winTile]) : handTiles.slice();
+    const expectedPoolLen = 14 - openMelds.length * 3;
+    if (pool.length !== expectedPoolLen) return [];
+
+    const seen = {};
+    const candidates = [];
+    for (let i = 0; i < pool.length; i++) {
+      const norm = normalizeTile(pool[i]);
+      if (!norm || seen[norm]) continue;
+      seen[norm] = true;
+      const rem = pool.slice(0, i).concat(pool.slice(i + 1));
+      const wRes = analyzeWaits(Object.assign({}, p, { handTiles: rem, winTile: '' }));
+      if (wRes.isTenpai) {
+        const validWaitCount = wRes.waits.filter(function(w) { return w.ronOk || w.tsumoOk; }).length;
+        candidates.push({
+          discardTile: pool[i],
+          waits: wRes.waits,
+          totalMaxLeft: wRes.totalMaxLeft,
+          validWaitCount: validWaitCount
+        });
+      }
+    }
+
+    candidates.sort(function(a, b) {
+      if (b.totalMaxLeft !== a.totalMaxLeft) return b.totalMaxLeft - a.totalMaxLeft;
+      if (b.validWaitCount !== a.validWaitCount) return b.validWaitCount - a.validWaitCount;
+      return b.waits.length - a.waits.length;
+    });
+    return candidates;
+  }
+
   return {
     score: score,
+    analyzeWaits: analyzeWaits,
+    analyzeDiscardsForTenpai: analyzeDiscardsForTenpai,
     calculatePayments: calculatePayments,
     getNextDora: getNextDora,
     normalizeTile: normalizeTile,
