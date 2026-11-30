@@ -755,7 +755,7 @@
     .t-kui { background: #fef3c7; color: #92400e; }
     .t-ym  { background: #fee2e2; color: #991b1b; }
 
-    /* ===== 下部3タブドック（白地×大きめ3列） ===== */
+    /* ===== 下部4タブドック（白地×4列） ===== */
     .dock {
       flex-shrink: 0;
       background: #ffffff;
@@ -764,16 +764,17 @@
     }
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
     }
     .tabs button {
       border: 1.5px solid #cbd5e1;
       background: #f8fafc;
       color: #334155;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 900;
-      padding: 10px 4px;
+      min-height: 44px;
+      padding: 9px 2px;
       border-radius: 12px;
       cursor: pointer;
       white-space: nowrap;
@@ -1216,19 +1217,24 @@
       <div id="fuRefBox" class="fu-help-box"></div>
     </section>
 
-      <!-- タブ3: 役牌ビジュアル ＋ 役一覧 ＋ ベタオリ安全度順表 -->
+    <!-- タブ3: 役牌ビジュアル ＋ 役一覧 -->
     <section id="viewYaku" class="view hidden" aria-label="麻雀役カンペ">
       <div id="yakuhaiHero" class="yakuhai-hero"></div>
-      <div id="betaoriCard" class="yakuhai-hero" style="border-color:#0ea5e9;"></div>
       <div id="yakuContainer"></div>
     </section>
 
-    <!-- 下部3タブドック -->
+    <!-- タブ4: ベタオリ・守備カンペ -->
+    <section id="viewDefense" class="view hidden" aria-label="ベタオリ・守備カンペ">
+      <div id="betaoriCard" class="yakuhai-hero" style="border-color:#0ea5e9;margin-bottom:0;"></div>
+    </section>
+
+    <!-- 下部4タブドック -->
     <nav class="dock" aria-label="タブ切替">
       <div class="tabs" role="tablist">
         <button id="tabCalc" type="button" class="active" onclick="Kanpe.setTab('calc')"><span class="t-ic">⚡</span><span>計算</span></button>
         <button id="tabScore" type="button" onclick="Kanpe.setTab('score')"><span class="t-ic">📊</span><span>点数表</span></button>
         <button id="tabYaku" type="button" onclick="Kanpe.setTab('yaku')"><span class="t-ic">🀄</span><span>役・牌例</span></button>
+        <button id="tabDefense" type="button" onclick="Kanpe.setTab('defense')"><span class="t-ic">🛡️</span><span>守備</span></button>
       </div>
     </nav>
   </div>
@@ -2040,9 +2046,11 @@
         document.getElementById('viewCalc').classList.toggle('hidden', t !== 'calc');
         document.getElementById('viewScore').classList.toggle('hidden', t !== 'score');
         document.getElementById('viewYaku').classList.toggle('hidden', t !== 'yaku');
+        document.getElementById('viewDefense').classList.toggle('hidden', t !== 'defense');
         document.getElementById('tabCalc').classList.toggle('active', t === 'calc');
         document.getElementById('tabScore').classList.toggle('active', t === 'score');
         document.getElementById('tabYaku').classList.toggle('active', t === 'yaku');
+        document.getElementById('tabDefense').classList.toggle('active', t === 'defense');
       }
 
       async function requestWakeLock() {
