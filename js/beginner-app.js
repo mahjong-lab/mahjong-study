@@ -62,7 +62,7 @@ const app = {
     const randBtn = document.getElementById('random5BtnLabel');
     if (randBtn) randBtn.textContent = `🎲 全${total}問からランダム5問特訓`;
     const secLabel = document.getElementById('stagesSectionLabel');
-    if (secLabel) secLabel.textContent = `6つのステップ（全${total}問・どこからでも遊べます）`;
+    if (secLabel) secLabel.textContent = `${STAGES_META.length}つのステップ（全${total}問・どこからでも遊べます）`;
   },
 
   populateGuideGlossary() {
@@ -256,10 +256,12 @@ const app = {
 
     const riverArea = document.getElementById('riverArea');
     const riverTiles = document.getElementById('riverTiles');
+    const riverLabel = document.getElementById('riverAreaLabel');
     if (q.river && q.river.length > 0) {
       riverArea.classList.remove('hidden');
+      if (riverLabel) riverLabel.textContent = q.riverLabel || 'あなたがさっき捨てた牌（河）：';
       riverTiles.innerHTML = q.river.map(r =>
-        TileRenderer.render(r.tile, { highlight: r.highlight, badge: r.highlight ? '捨てた牌' : '' })
+        TileRenderer.render(r.tile, { highlight: r.highlight, badge: r.badge || (r.highlight ? '捨てた牌' : '') })
       ).join('');
     } else {
       riverArea.classList.add('hidden');
@@ -733,7 +735,7 @@ const app = {
         </button>
       `;
     } else {
-      msgEl.innerHTML = `<span class="block text-teal-800 font-bold mb-1">${praiseSummary}</span>全6ステップ（全${allCount}問）クリアおめでとうございます！！これで手牌の形・鳴き・用語はバッチリです。次は『麻雀トレーニングボード』で役と点数にチャレンジ！`;
+      msgEl.innerHTML = `<span class="block text-teal-800 font-bold mb-1">${praiseSummary}</span>全${STAGES_META.length}ステップ（全${allCount}問）クリアおめでとうございます！！これで手牌の形・鳴き・守備・用語はバッチリです。次は『麻雀トレーニングボード』で役と点数にチャレンジ！`;
       actEl.innerHTML = `
         <a id="clearLinkMain" href="./index.html" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-900 font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base">
           <span>🎓 『麻雀トレーニングボード』へ進む！</span>
@@ -759,7 +761,7 @@ const app = {
   },
 
   switchGuideTab(tabId) {
-    const tabs = ['guideTabBasics', 'guideTabCalls', 'guideTabWeapons', 'guideTabGlossary'];
+    const tabs = ['guideTabBasics', 'guideTabCalls', 'guideTabWeapons', 'guideTabDefense', 'guideTabGlossary'];
     tabs.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.add('hidden');
@@ -771,19 +773,22 @@ const app = {
       guideTabBasics: 'guideTabBtnBasics',
       guideTabCalls: 'guideTabBtnCalls',
       guideTabWeapons: 'guideTabBtnWeapons',
+      guideTabDefense: 'guideTabBtnDefense',
       guideTabGlossary: 'guideTabBtnGlossary'
     };
 
     Object.values(btnMap).forEach(btnId => {
       const btn = document.getElementById(btnId);
       if (btn) {
-        btn.className = 'px-2.5 py-2 rounded-lg border-2 border-transparent text-slate-600 hover:text-slate-800 bg-white/60 hover:bg-white flex items-center justify-center gap-1 cursor-pointer transition';
+        const colSpan = btnId === 'guideTabBtnGlossary' ? 'col-span-2 sm:col-span-1 ' : '';
+        btn.className = colSpan + 'px-2 py-2 rounded-lg border-2 border-transparent text-slate-600 hover:text-slate-800 bg-white/60 hover:bg-white flex items-center justify-center gap-1 cursor-pointer transition';
       }
     });
 
     const activeBtn = document.getElementById(btnMap[tabId]);
     if (activeBtn) {
-      activeBtn.className = 'px-2.5 py-2 rounded-lg border-2 border-teal-700 text-teal-800 bg-white shadow-xs flex items-center justify-center gap-1 font-bold cursor-pointer transition';
+      const colSpan = btnMap[tabId] === 'guideTabBtnGlossary' ? 'col-span-2 sm:col-span-1 ' : '';
+      activeBtn.className = colSpan + 'px-2 py-2 rounded-lg border-2 border-teal-700 text-teal-800 bg-white shadow-xs flex items-center justify-center gap-1 font-bold cursor-pointer transition';
     }
   },
 

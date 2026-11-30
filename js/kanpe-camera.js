@@ -216,11 +216,15 @@ const KanpeCamera = (function() {
   function loadTablePrefs() {
     try {
       const raw = localStorage.getItem(TABLE_PREFS_STORAGE_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw);
-      if (p.bakaze === '1z' || p.bakaze === '2z') currentBakaze = p.bakaze;
-      if (['1z', '2z', '3z', '4z'].indexOf(p.jikaze) >= 0) currentJikaze = p.jikaze;
-      if (typeof p.kiriageMangan === 'boolean') isKiriageMangan = p.kiriageMangan;
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p.bakaze === '1z' || p.bakaze === '2z') currentBakaze = p.bakaze;
+        if (['1z', '2z', '3z', '4z'].indexOf(p.jikaze) >= 0) currentJikaze = p.jikaze;
+        if (typeof p.kiriageMangan === 'boolean') isKiriageMangan = p.kiriageMangan;
+      }
+      if (typeof Kanpe !== 'undefined' && typeof Kanpe.getKiriageMangan === 'function') {
+        isKiriageMangan = Kanpe.getKiriageMangan();
+      }
     } catch (e) {}
   }
 
@@ -305,7 +309,9 @@ const KanpeCamera = (function() {
 
   async function discoverAvailableModels(apiKey) {
     try {
-      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': apiKey }
+      });
       if (!resp.ok) return [];
       const data = await resp.json();
       const models = Array.isArray(data.models) ? data.models : [];
@@ -383,14 +389,14 @@ const KanpeCamera = (function() {
         if (tried.has(model)) return null;
         tried.add(model);
       }
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
       const reqPayload = buildPayloadForModel(payload, model, f);
       const start = Date.now();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       if (opts.trackAbort) activeAbortController = controller;
       const timerId = controller ? setTimeout(function() { controller.abort(); }, timeoutMs) : null;
       try {
-        const fetchOpts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqPayload) };
+        const fetchOpts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey }, body: JSON.stringify(reqPayload) };
         if (controller) fetchOpts.signal = controller.signal;
         const resp = await fetch(url, fetchOpts);
         const elapsed = Date.now() - start;
@@ -1065,6 +1071,9 @@ const KanpeCamera = (function() {
     });
     const kyEl = document.getElementById('camKyotakuVal');
     if (kyEl) { kyEl.textContent = kyotakuCount + '本'; kyEl.className = 'hb-val' + (kyotakuCount === 0 ? ' zero' : ''); }
+    const ckOn = document.getElementById('camBtnKiriageOn'), ckOff = document.getElementById('camBtnKiriageOff');
+    if (ckOn) ckOn.className = isKiriageMangan ? 'active-green' : '';
+    if (ckOff) ckOff.className = !isKiriageMangan ? 'active-amber' : '';
 
     // 4. ついた役・符内訳カード
     const yakuCard = document.getElementById('camYakuCard');
@@ -1193,6 +1202,7 @@ const KanpeCamera = (function() {
   }
   function addDora(d) { extraHanCount = Math.max(0, Math.min(13, extraHanCount + d)); renderCameraUI(); }
   function addHonbaSync(d) { if (typeof Kanpe !== 'undefined') Kanpe.addHonba(d); renderCameraUI(); }
+  function setKiriageManganSync(val) { isKiriageMangan = !!val; saveTablePrefs(); renderCameraUI(); }
   function addKyotaku(d) { kyotakuCount = Math.max(0, Math.min(8, kyotakuCount + d)); renderCameraUI(); }
   function setBakaze(z) { currentBakaze = z; saveTablePrefs(); renderCameraUI(); }
   function setJikaze(z) {
@@ -1231,7 +1241,7 @@ const KanpeCamera = (function() {
     openApiModal, closeApiModal, toggleApiKeyVisibility, saveApiKey, deleteApiKey, runAiConnectionTest,
     openPicker, closePicker, pickTile, swapWithWinTile, deleteEditingTile,
     clearWinTile, selectWaitTile, discardTile, removeMeld,
-    setRoleSync, setWin, setRiichi, addDora, addHonbaSync, addKyotaku, setBakaze, setJikaze,
+    setRoleSync, setWin, setRiichi, addDora, addHonbaSync, setKiriageManganSync, addKyotaku, setBakaze, setJikaze,
     toggleExtraOpts, toggleSit
   };
 })();
